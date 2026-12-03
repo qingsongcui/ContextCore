@@ -484,8 +484,10 @@ if (production) {
     }
   }
   for (const stub of legacyRedirects) {
-    assert.match(stub, /content="noindex, follow"/);
-    assert.match(stub, /rel="canonical"/);
+    assert.ok(!/name="robots"/.test(stub), 'deployed legacy /en/ stub carries no robots noindex (clean redirect signal)');
+    const canon = stub.match(/rel="canonical" href="([^"]+)"/)?.[1];
+    const refresh = stub.match(/http-equiv="refresh" content="0; url=([^"]+)"/)?.[1];
+    assert.ok(canon && canon === refresh, 'legacy /en/ stub canonical equals its 0 s refresh target');
   }
   const sitemap = await readFile(path.join(root, 'sitemap.xml'), 'utf8');
   assert.match(sitemap, /xmlns:xhtml="http:\/\/www\.w3\.org\/1999\/xhtml"/);

@@ -622,7 +622,11 @@ function renderDeploymentHead({ canonicalHref, zhHref, enHref, mdHref, altOgLoca
 }
 
 function renderLegacyEnRedirect({ enTitle, targetCanonical, relTarget }) {
-  const robotsValue = site ? 'noindex, follow' : 'noindex, nofollow';
+  // GitHub Pages cannot send server-side 301/308. In deployment builds the stub is an
+  // instant (0 s) meta refresh plus a matching canonical, which Google treats as a
+  // permanent redirect. No noindex here: noindex may stop Google before it processes the
+  // refresh, leaving the legacy URL as "Excluded by noindex" instead of consolidating.
+  const robotsTag = site ? '' : '\n  <meta name="robots" content="noindex, nofollow">';
   const refreshTarget = site ? targetCanonical : relTarget;
   const canonicalTag = site ? `\n  <link rel="canonical" href="${escapeHtml(targetCanonical)}">` : '';
   return `<!doctype html>
@@ -630,8 +634,7 @@ function renderLegacyEnRedirect({ enTitle, targetCanonical, relTarget }) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#121412">
-  <meta name="robots" content="${robotsValue}">${canonicalTag}
+  <meta name="theme-color" content="#121412">${robotsTag}${canonicalTag}
   <meta http-equiv="refresh" content="0; url=${escapeHtml(refreshTarget)}">
   <title>${escapeHtml(enTitle)}</title>
   <script>
