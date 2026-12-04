@@ -547,3 +547,18 @@ console.log(
     production ? 'deployment' : 'preview'
   }).`,
 );
+
+// Every FAQPage node must carry at least one visible question; an empty mainEntity is invalid structured data.
+{
+  const { readdir } = await import('node:fs/promises');
+  const htmlFiles = (await readdir(root, { recursive: true })).filter((f) => f.endsWith('.html'));
+  for (const rel of htmlFiles) {
+    const doc = await readFile(path.join(root, rel), 'utf8');
+    for (const [, raw] of doc.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
+      const data = JSON.parse(raw);
+      for (const node of data['@graph'] || [data]) {
+        if (node['@type'] === 'FAQPage') assert.ok(node.mainEntity?.length > 0, `${rel}: FAQPage has no questions`);
+      }
+    }
+  }
+}

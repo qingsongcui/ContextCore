@@ -338,7 +338,7 @@ function buildHomepageSchema({ lang, pageUrl, siteDesc, appDesc, faqEntities, la
 
   return {
     '@context': 'https://schema.org',
-    '@graph': [webSiteNode, appNode, orgNode, personNode, faqNode],
+    '@graph': [webSiteNode, appNode, orgNode, personNode, ...(faqEntities.length ? [faqNode] : [])],
   };
 }
 
@@ -408,7 +408,8 @@ function buildGuideSchema({
 
   return {
     '@context': 'https://schema.org',
-    '@graph': [articleNode, faqNode, breadcrumbNode, personNode],
+    // Emit FAQPage only when the page shows visible Q&A; an empty mainEntity is invalid.
+    '@graph': [articleNode, ...(faqEntities.length ? [faqNode] : []), breadcrumbNode, personNode],
   };
 }
 
@@ -557,7 +558,7 @@ function buildCompareSchema({ lang, pageUrl, homeUrl, headline, description, faq
 
   return {
     '@context': 'https://schema.org',
-    '@graph': [articleNode, itemListNode, faqNode, breadcrumbNode, personNode],
+    '@graph': [articleNode, itemListNode, ...(faqEntities.length ? [faqNode] : []), breadcrumbNode, personNode],
   };
 }
 
