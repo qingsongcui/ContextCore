@@ -49,6 +49,7 @@ jobs:
           npm run check:interactions
           npm run check:i18n
           npm run check:sphere
+          npm run check:analytics
           test -f dist/CNAME
           test -f dist/favicon.ico
           test -f dist/404.html

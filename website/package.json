@@ -13,6 +13,7 @@
     "check:brand": "node scripts/check-brand.mjs",
     "check:interactions": "node --test scripts/check-interactions.mjs",
     "check:i18n": "node scripts/check-i18n.mjs",
-    "check:sphere": "node --test scripts/check-sphere.mjs"
+    "check:sphere": "node --test scripts/check-sphere.mjs",
+    "check:analytics": "node scripts/test-analytics.cjs"
   }
 }

@@ -20,6 +20,9 @@ if (rawCfToken && !/^[a-fA-F0-9]{16,64}$/.test(rawCfToken)) {
   throw new Error('Invalid CF_ANALYTICS_TOKEN format');
 }
 const cfToken = rawCfToken;
+const ga4Config = JSON.parse(await readFile(new URL('../analytics.config.json', import.meta.url), 'utf8'));
+const ga4Id = (process.env.GA4_MEASUREMENT_ID ?? ga4Config.measurementId ?? '').trim();
+if (ga4Id && !/^G-[A-Z0-9]+$/.test(ga4Id)) throw new Error('Invalid GA4_MEASUREMENT_ID');
 
 function deploymentUrl(value) {
   if (!value) return null;
@@ -580,6 +583,11 @@ function injectEventsScript(html) {
 function renderAnalyticsHeadTags() {
   if (!site) return [];
   const tags = [];
+  if (ga4Id && site.hostname === 'senrelay.com') {
+    tags.push(`<meta name="ga4-measurement-id" content="${escapeHtml(ga4Id)}">`,
+      `<link rel="stylesheet" href="${new URL('assets/analytics.css?v=20261204', site).href}">`,
+      `<script defer src="${new URL('assets/analytics.js?v=20261204', site).href}"></script>`);
+  }
   if (clarityId) {
     tags.push(
       `<script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","${escapeHtml(clarityId)}");</script>`,
@@ -1355,7 +1363,7 @@ ${brand.name} (${brand.chineseName}) runs natively on macOS 14.0+ (Sonoma or lat
 - [GitHub Repository](${brand.github}): Source code, architecture contracts, and automated verification gates.
 - [Release v${RELEASE_VERSION}](${releaseTagHref}): [Download the macOS ZIP](${releaseDownloadUrl}) and review \`SHA256SUMS\`.
 - [License](${brand.github}/blob/main/LICENSE): MIT License.
-- [About](${resourceHref('about.html')}) · [Privacy](${resourceHref('privacy.html')}) · [Contact](${resourceHref('contact.html')}) · [Security](${resourceHref('security.html')}): Author, website analytics (Microsoft Clarity on senrelay.com), GitHub contact routes, and private vulnerability reporting. Chinese editions: [关于](${resourceHref('zh/about.html')}) · [隐私](${resourceHref('zh/privacy.html')}) · [联系](${resourceHref('zh/contact.html')}) · [安全](${resourceHref('zh/security.html')}).
+- [About](${resourceHref('about.html')}) · [Privacy](${resourceHref('privacy.html')}) · [Contact](${resourceHref('contact.html')}) · [Security](${resourceHref('security.html')}): Author, website analytics (optional Google Analytics with consent; Microsoft Clarity on senrelay.com), GitHub contact routes, and private vulnerability reporting. Chinese editions: [关于](${resourceHref('zh/about.html')}) · [隐私](${resourceHref('zh/privacy.html')}) · [联系](${resourceHref('zh/contact.html')}) · [安全](${resourceHref('zh/security.html')}).
 `;
 
 const llmsFullContent = `${llmsContent}

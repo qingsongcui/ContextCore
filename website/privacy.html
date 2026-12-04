@@ -6,15 +6,15 @@
   <meta name="theme-color" content="#121412">
   <meta name="robots" content="noindex, nofollow">
   <title>Senrelay 隐私说明 — 网站分析与本机应用</title>
-  <meta name="description" content="说明 senrelay.com 使用的 Microsoft Clarity 与 GitHub Pages 日志，以及本机 Senrelay 应用把数据留在 Mac 上的边界。">
+  <meta name="description" content="说明 senrelay.com 使用的可选 Google Analytics、Microsoft Clarity 与 GitHub Pages 日志，以及本机 Senrelay 应用把数据留在 Mac 上的边界。">
   <meta property="og:type" content="article">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:site_name" content="Senrelay · 续境">
   <meta property="og:title" content="Senrelay 隐私说明 — 网站分析与本机应用">
-  <meta property="og:description" content="说明 senrelay.com 使用的 Microsoft Clarity 与 GitHub Pages 日志，以及本机 Senrelay 应用把数据留在 Mac 上的边界。">
+  <meta property="og:description" content="说明 senrelay.com 使用的可选 Google Analytics、Microsoft Clarity 与 GitHub Pages 日志，以及本机 Senrelay 应用把数据留在 Mac 上的边界。">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Senrelay 隐私说明 — 网站分析与本机应用">
-  <meta name="twitter:description" content="senrelay.com 可能使用 Microsoft Clarity；本机应用不上传会话。无账号、不卖数据。">
+  <meta name="twitter:description" content="senrelay.com 在同意后使用 Google Analytics，也可能使用 Microsoft Clarity；本机应用不上传会话。无账号、不卖数据。">
   <!-- deployment-metadata -->
   <link rel="icon" href="./favicon.ico" sizes="48x48">
   <link rel="icon" href="./assets/icon-192.png" type="image/png" sizes="192x192">
@@ -46,12 +46,13 @@
     <header class="workbench-guide-header">
       <h1 data-en="Privacy — This Website and the Local App">Senrelay 隐私说明 — 网站与本机应用</h1>
       <p class="guide-lead" data-en="This page covers two separate surfaces: the static marketing site at senrelay.com, and the local Senrelay app on your Mac. The website has no accounts. The app does not upload chats or code.">本页分开说明两件事：静态官网 senrelay.com，以及你 Mac 上的本机 Senrelay 应用。网站无账号；应用不上传会话或代码。</p>
-      <p class="workbench-updated" data-en="Updated November 23, 2026 · Qingsong Cui (George O'Nair)">更新于 2026-11-23 · Qingsong Cui（George O'Nair）</p>
+      <p class="workbench-updated" data-en="Updated December 4, 2026 · Qingsong Cui (George O'Nair)">更新于 2026-12-04 · Qingsong Cui（George O'Nair）</p>
     </header>
     <div data-guide-section="zh" lang="zh-CN">
 <section id="website">
   <h2>本网站（senrelay.com）</h2>
   <p>官网是静态站点，托管在 GitHub Pages。没有用户账号、没有自建后端、没有邮件订阅表单，我们也不会在站点上出售个人数据。</p>
+  <p><strong>Google Analytics 4（可选）</strong>仅在你点击“允许分析”后加载；拒绝或撤回不影响下载和本机应用。它衡量网页浏览、安装指南浏览与下载入口点击，不代表安装成功。页面地址移除查询参数和片段，来源仅保留域名；不采集聊天、提示词、代码、上下文、文件名、许可证或支付信息。广告存储、广告用户数据、广告个性化与 Google Signals 均关闭。选择保存 180 天，GA Cookie 有效期 60 天；页面“分析设置”可撤回并清除本站 GA Cookie。浏览器 GPC/DNT 信号会阻止 GA4。Google 按其 <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">隐私政策</a>处理获准发送的数据。本控件只控制 GA4，不控制下述 Clarity 或 GitHub 日志。</p>
   <p>部署到 senrelay.com 时，页面可能加载 <strong>Microsoft Clarity</strong>（页面分析、热力图、会话回放）。Clarity 由 Microsoft 运营，适用 <a href="https://privacy.microsoft.com/privacystatement" target="_blank" rel="noopener noreferrer">Microsoft 隐私声明</a>。预览构建（未设置 <code>CLARITY_ID</code>）不会注入该脚本。</p>
   <p>GitHub Pages 会记录常规访问日志，适用 <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">GitHub 隐私声明</a>。macOS 安装包从 GitHub Releases 下载，下载记录同样由 GitHub 处理。</p>
 </section>
@@ -82,6 +83,7 @@
 <section id="website">
   <h2>This website (senrelay.com)</h2>
   <p>The site is static and hosted on GitHub Pages. There are no user accounts, no first-party backend, and no newsletter form. We do not sell personal data from this site.</p>
+  <p><strong>Google Analytics 4 (optional)</strong> loads only after you choose Allow analytics. Rejection or withdrawal does not affect downloads or the local app. It measures page views, setup-guide views and download-link clicks, not successful installs. Page URLs omit query strings and fragments; referrers retain only the origin. Chats, prompts, code, context, filenames, license keys and payment information are not collected. Advertising storage, ad user data, ad personalization and Google Signals are disabled. Your choice lasts 180 days and GA cookies expire after 60 days; Analytics settings lets you withdraw and clear this site's GA cookies. GPC/DNT signals prevent GA4 loading. Google processes permitted data under its <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>. This control covers GA4 only, not Clarity or GitHub logs below.</p>
   <p>When deployed at senrelay.com, pages may load <strong>Microsoft Clarity</strong> (page analytics, heatmaps, session replay). Clarity is operated by Microsoft under the <a href="https://privacy.microsoft.com/privacystatement" target="_blank" rel="noopener noreferrer">Microsoft Privacy Statement</a>. Preview builds without <code>CLARITY_ID</code> do not inject the script.</p>
   <p>GitHub Pages keeps ordinary access logs under the <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">GitHub Privacy Statement</a>. The macOS ZIP is served from GitHub Releases; GitHub handles those download logs.</p>
 </section>

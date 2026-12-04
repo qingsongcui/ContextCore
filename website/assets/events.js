@@ -10,6 +10,7 @@
     } catch {
       /* optional */
     }
+    window.SenrelayAnalytics?.track(name);
     try {
       if (typeof window.clarity === 'function') {
         window.clarity('event', name);
@@ -32,5 +33,6 @@
 
   if (/(?:^|\/)guide\.html$/.test(location.pathname || '')) {
     track('install_guide_view');
+    window.addEventListener('senrelay:analytics-ready', () => window.SenrelayAnalytics?.track('install_guide_view'), {once:true});
   }
 })();

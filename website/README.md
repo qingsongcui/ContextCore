@@ -53,7 +53,7 @@ Styles are sourced under `assets/css/` and bundled by `scripts/css-bundle.mjs`; 
 - `zh/index.md`: Simplified Chinese homepage Markdown mirror generated from `zh/index.html`; linked from the Chinese homepage head, `llms.txt` and `llms-full.txt`.
 - `about.html` / `privacy.html` / `contact.html` / `security.html` (and `/zh/` editions): author, website analytics vs local-app data, GitHub contact routes, and private vulnerability reporting.
 
-There is no live demo workspace or fake confirmation button. Preview builds inject no analytics. Production builds may load Microsoft Clarity when `CLARITY_ID` is set; `assets/events.js` records `download_click` and `install_guide_view` as Clarity custom events plus `dataLayer` pushes. The sphere and static workspace previews remain illustrative, not live state.
+There is no live demo workspace or fake confirmation button. Preview builds inject no analytics. Production builds on senrelay.com use the public Measurement ID in `analytics.config.json` (overridable with `GA4_MEASUREMENT_ID`), but Google Analytics loads only after explicit consent. Reject/withdrawal, GPC/DNT and query/hash removal are enforced by `assets/analytics.js`. Only website page views, guide views and download clicks are sent, never local-app data. Run `npm --prefix website run check:analytics` for the local controller tests. Production builds may load Microsoft Clarity when `CLARITY_ID` is set; `assets/events.js` records `download_click` and `install_guide_view` as Clarity custom events plus `dataLayer` pushes. The sphere and static workspace previews remain illustrative, not live state.
 
 ## Checks and browser verification
 
