@@ -28,6 +28,8 @@
     window.gtag = function(){ window.dataLayer.push(arguments); };
     window.gtag('consent', 'default', {analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
     window.gtag('consent', 'update', {analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
+    // Google tag UI can initialize before a destination config. Guard globally first.
+    window.gtag('set', {send_page_view:false,allow_google_signals:false,allow_ad_personalization_signals:false,cookie_expires:5184000,...pageFields()});
     window.gtag('js', new Date());
     window.gtag('config', id, {send_page_view:false,allow_google_signals:false,allow_ad_personalization_signals:false,cookie_expires:5184000,...pageFields()});
     window.gtag('event', 'page_view', {...pageFields(),send_to:id});

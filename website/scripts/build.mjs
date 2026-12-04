@@ -585,8 +585,8 @@ function renderAnalyticsHeadTags() {
   const tags = [];
   if (ga4Id && site.hostname === 'senrelay.com') {
     tags.push(`<meta name="ga4-measurement-id" content="${escapeHtml(ga4Id)}">`,
-      `<link rel="stylesheet" href="${new URL('assets/analytics.css?v=20261204', site).href}">`,
-      `<script defer src="${new URL('assets/analytics.js?v=20261204', site).href}"></script>`);
+      `<link rel="stylesheet" href="${new URL('assets/analytics.css?v=20261204b', site).href}">`,
+      `<script defer src="${new URL('assets/analytics.js?v=20261204b', site).href}"></script>`);
   }
   if (clarityId) {
     tags.push(

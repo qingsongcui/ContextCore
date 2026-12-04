@@ -21,4 +21,5 @@ test('Global Privacy Control prevents GA4 loading',()=>{const s=boot({choice:'gr
 test('Do Not Track prevents GA4 loading',()=>{assert.equal(boot({choice:'granted',dnt:'1'}).scripts.length,0)});
 test('non-production hostname has no GA controls or loading',()=>{const s=boot({host:'preview.pages.dev',choice:'granted'});assert.equal(s.window.SenrelayAnalytics,undefined);assert.equal(s.scripts.length,0)});
 test('missing or malformed ID stays disabled',()=>{for(const id of ['', 'not-an-id'])assert.equal(boot({id,choice:'granted'}).scripts.length,0)});
+test('global privacy fields precede Google initialization',()=>{const s=boot({choice:'granted'});const cs=s.commands();const ix=cs.findIndex(c=>c[0]==='set');assert(ix>=0&&ix<cs.findIndex(c=>c[0]==='js'));assert.equal(cs[ix][1].send_page_view,false);assert(!cs[ix][1].page_location.includes('?'));assert.equal(cs[ix][1].page_referrer,'https://search.example/')});
 console.log(JSON.stringify({tests:count,passed:count,scope:'local VM regression, not real GA4 receipt'}));
