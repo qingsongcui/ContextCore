@@ -2,6 +2,13 @@
 
 All notable changes to ContextCore will be documented in this file.
 
+## [1.0.0-beta.8] - 2026-12-06
+
+- Add a Claude Code plugin (`/plugin marketplace add qingsongcui/ContextCore`, then `/plugin install senrelay@senrelay`). It supplies the Senrelay MCP tools, the `/senrelay:contextcore` relay skill, and the lifecycle hooks, and reads the app's local credential at connect time instead of storing it in Claude Code settings.
+- When that plugin is enabled, connecting Claude Code in the app writes only the local credential and leaves `~/.claude.json`, `~/.claude/settings.json`, and `~/.claude/skills` untouched, so the MCP server and skill are not loaded twice. Disconnecting removes only the credential. Switching between plugin and file-based connection asks you to disconnect first.
+- The plugin's hooks do nothing when the app is missing or not connected, or when the app already installed its own global hooks, so a conversation is never recorded twice.
+- Upgrade the frontend to ESLint 9 to clear npm audit advisories.
+
 ## [1.0.0-beta.7] - 2026-11-24
 
 - Senrelay now supports exactly six Agents: Codex, Oh My Pi, Cursor, Antigravity, Claude Code and OpenCode. Each product has one entry; its desktop app and CLI share that entry and its configuration.

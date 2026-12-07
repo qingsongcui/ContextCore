@@ -2,7 +2,15 @@
 
 Requirements: [public specification](SPECIFICATION.md). Verification summary and historical observations: [evidence register](evidence.md). Operational commands: [application guide](../app/README.md).
 
-**Public release: `1.0.0-beta.7` (macOS 14.0+ on Apple Silicon, ad-hoc signed).** The [release tag and asset receipts](https://github.com/qingsongcui/ContextCore/releases/tag/v1.0.0-beta.7) identify the source commit. The download named `Senrelay-macOS.zip` is native build 17. Its SHA-256 is `743a8b88d20df5c1eb80eb5bdd1b1118784d73abef96a52693a7eaa0e38283d4`.
+**Public release: `1.0.0-beta.8` (macOS 14.0+ on Apple Silicon, ad-hoc signed).** The [release tag and asset receipts](https://github.com/qingsongcui/ContextCore/releases/tag/v1.0.0-beta.8) identify the source commit. The download named `Senrelay-macOS.zip` is native build 17. Its SHA-256 is `743a8b88d20df5c1eb80eb5bdd1b1118784d73abef96a52693a7eaa0e38283d4`.
+
+## Beta.8 verification
+
+Beta.8 adds the Claude Code plugin (`plugins/senrelay`) and plugin-aware connection: with the plugin enabled, connecting Claude Code writes only the 0600 credential and the ownership manifest (`delivery: plugin`). Before tagging, the release tree passed the backend suite (1,762 passed, 1 skipped) and CI on `f7f3c69` (all five jobs). The native candidate (build 18, ad-hoc signed) passed `verify_bundle.py` and `verify_native.py` (Chinese and English, synthetic data).
+
+On the maintainer Mac, the installed beta.7 app and an integrity-checked database backup were saved first. Beta.8 replaced it in `/Applications` and started its bundled service on the existing data directory (`/health` reported `1.0.0b8`). The plugin was installed from the GitHub marketplace. In the workbench, revoking the stale file-based Claude Code connection removed only the credential and manifest; re-enabling all three capabilities previewed and wrote only those two files, and left `~/.claude.json` and `~/.claude/settings.json` byte-identical. `claude mcp list` reported `plugin:senrelay:contextcore` connected through the header helper. A headless Claude Code session called `bootstrap_working_memory` through the plugin, its three lifecycle hooks were queued and drained by the service, and the conversation was captured.
+
+Not covered: a clean Mac, Developer ID signing and notarization, Cursor or other hosts through a plugin, and the in-app connection copy, which still describes installing a skill when the plugin supplies it. During the run, one `POST /api/manage/agent-preferences` returned 500 (`database is locked`) while the service was syncing history right after startup; it did not recur on retry and predates this release.
 
 ## Beta.7 verification
 
