@@ -46,6 +46,17 @@ https://github.com/user-attachments/assets/c5c3e97b-0226-43bb-bff7-3eeed605c0bd
 
 Developer ID 签名与 Apple 公证、全新 Mac 物理设备验收及跨版本升级验收仍作为公开前置条件保留说明，详见 [发布就绪清单](docs/release-readiness.md)。
 
+### Claude Code 插件（可选）
+
+不想让 App 改写 `~/.claude.json`、`~/.claude/settings.json` 和 `~/.claude/skills` 的 Claude Code 用户，可以改用插件接入：
+
+```text
+/plugin marketplace add qingsongcui/ContextCore
+/plugin install senrelay@senrelay
+```
+
+然后在 App 里为 Claude Code 点 **连接**。检测到插件已启用时，App 只写本机凭据（`~/.contextcore/credentials/claude-code.token`，权限 0600），不改 Claude Code 的配置文件；MCP 工具、`/senrelay:contextcore` 接力技能和生命周期 hooks 都由插件提供。插件感知的连接需要 `v1.0.0-beta.8` 及以后的 App 或 `main` 源码构建。若 Claude Code 之前已通过配置文件接入，请先在 App 中断开。
+
 ## 日常使用流程
 
 ### 导航与布局结构

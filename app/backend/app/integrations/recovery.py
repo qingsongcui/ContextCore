@@ -13,7 +13,7 @@ import shlex
 import stat
 import tomllib
 
-from app.integrations.constants import CODEX_DAILY_MEMORY_FILES, DAILY_MEMORY_RULE_PATHS, HOST_CONFIG_PATHS, LEGACY_HOST_SKILL_PATHS, SUPPORTED_HOSTS
+from app.integrations.constants import DELIVERY_FILES, DELIVERY_PLUGIN, CODEX_DAILY_MEMORY_FILES, DAILY_MEMORY_RULE_PATHS, HOST_CONFIG_PATHS, LEGACY_HOST_SKILL_PATHS, SUPPORTED_HOSTS
 from app.integrations.installer import (
     _assert_path_safe, _atomic_write_file, _resolve_host_path,
     _remove_codex_toml, _clean_hook_entry, _matches_owned_entry,
@@ -143,8 +143,13 @@ def plan_recovery(host: str, home: Path, components: list[str] | None = None) ->
     token = home/'.contextcore/credentials'/f'{host}.token'
     if manifest.get('token_path') != str(token):
         raise RecoveryConflict('Unexpected credential path')
+    delivery = manifest.get('delivery', DELIVERY_FILES)
+    if delivery not in (DELIVERY_FILES, DELIVERY_PLUGIN) or (delivery == DELIVERY_PLUGIN and host != 'claude-code'):
+        raise RecoveryConflict('Unexpected integration delivery')
+    # Plugin-delivered components live in the Senrelay Claude Code plugin, not in host files.
+    host_files = selected if delivery == DELIVERY_FILES else set()
 
-    if 'mcp' in selected:
+    if 'mcp' in host_files:
         path = paths['mcp_target']
         original, mode = read_file(path, home)
         result = original
@@ -168,7 +173,7 @@ def plan_recovery(host: str, home: Path, components: list[str] | None = None) ->
                           else json.dumps(data, indent=2, ensure_ascii=False)+'\n').encode()
         changes.append(Change(path, original, result, mode))
 
-    if 'hooks' in selected:
+    if 'hooks' in host_files:
         path = paths['hooks_target']
         original, mode = read_file(path, home)
         result = original
@@ -223,7 +228,7 @@ def plan_recovery(host: str, home: Path, components: list[str] | None = None) ->
         changes.append(Change(path, original, result, mode))
 
     owned_files = []
-    if 'skill' in selected:
+    if 'skill' in host_files:
         owned_files.append((paths['skill_target'], 'skill_hash', False))
         if host in DAILY_MEMORY_RULE_PATHS and manifest.get('daily_rule_hash'):
             owned_files.append((_resolve_host_path(DAILY_MEMORY_RULE_PATHS[host], home), 'daily_rule_hash', False))

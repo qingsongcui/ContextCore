@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-from app.integrations.constants import COMMAND_HOOK_HOSTS, HOST_CONFIG_PATHS, HOST_CONNECTION_FILE_CAPACITY, LEGACY_HOST_SKILL_PATHS, MAX_CONNECTION_FILES, MCP_STARTUP_TIMEOUT_SEC, MCP_TOOL_TIMEOUT_SEC
+from app.integrations.constants import DELIVERY_FILES, DELIVERY_PLUGIN, COMMAND_HOOK_HOSTS, HOST_CONFIG_PATHS, HOST_CONNECTION_FILE_CAPACITY, LEGACY_HOST_SKILL_PATHS, MAX_CONNECTION_FILES, MCP_STARTUP_TIMEOUT_SEC, MCP_TOOL_TIMEOUT_SEC
 
 try:
     import tomllib  # Python 3.11+
@@ -523,8 +523,13 @@ def apply_host_integration(
     hook_runner_path: str | None = None,
     components: list[str] | None = None,
     prepare_only: bool = False,
+    delivery: str = DELIVERY_FILES,
 ) -> InstallResult:
     """Explicitly apply host integration files behind confirmed=True.
+
+    delivery=DELIVERY_PLUGIN (Claude Code only) records the selected components as
+    delivered by the Senrelay Claude Code plugin: only the 0600 credential and the
+    ownership manifest are written; no host MCP, hook, or skill file is touched.
 
     Transactional & Secure:
     - Preflight parse on every affected file before any write.
@@ -544,11 +549,17 @@ def apply_host_integration(
     if not selected or not selected <= {"mcp", "hooks", "skill"} or (components is not None and len(selected) != len(components)):
         raise ValueError("Select distinct supported integration components")
     needs_token = bool(selected & {"mcp", "hooks"})
+    if delivery not in (DELIVERY_FILES, DELIVERY_PLUGIN):
+        raise ValueError("Unknown integration delivery")
+    if delivery == DELIVERY_PLUGIN and agent_id != "claude-code":
+        raise ValueError("Plugin delivery is only available for Claude Code")
+    # Host files written by this call; plugin delivery writes none.
+    writes = selected if delivery == DELIVERY_FILES else set()
     host: HostId = agent_id  # type: ignore
     resolved_home = Path(home).resolve() if home else Path.home().resolve()
     if home is None:
         require_integration_root(agent_id, None, resolved_home, os.environ)
-    if "mcp" in selected and host == "opencode" and (resolved_home / ".config/opencode/opencode.jsonc").exists():
+    if "mcp" in writes and host == "opencode" and (resolved_home / ".config/opencode/opencode.jsonc").exists():
         raise ValueError(
             "OpenCode uses opencode.jsonc; automatic merge would drop comments. "
             "Use the setup preview snippet and merge it manually, or convert the file to opencode.json."
@@ -559,7 +570,7 @@ def apply_host_integration(
     token_path = resolved_home / ".contextcore" / "credentials" / f"{agent_id}.token"
     manifest_target = _manifest_path(agent_id, resolved_home)
     runner_target = None
-    if "hooks" in selected and host in COMMAND_HOOK_HOSTS and hook_runner_path is None:
+    if "hooks" in writes and host in COMMAND_HOOK_HOSTS and hook_runner_path is None:
         runner_target = installed_hook_runner_path(resolved_home)
         _assert_path_safe(runner_target, resolved_home)
         hook_runner_path = str(runner_target)
@@ -587,6 +598,12 @@ def apply_host_integration(
     installed = set(existing_manifest.get("components", ["mcp", "hooks", "skill"])) if existing_manifest else set()
     if not installed <= {"mcp", "hooks", "skill"}:
         raise ValueError("Unknown installed component record")
+    if installed and (existing_manifest or {}).get("delivery", DELIVERY_FILES) != delivery:
+        raise ValueError(
+            "Claude Code is connected through "
+            + ("the Senrelay plugin" if delivery == DELIVERY_FILES else "Senrelay-written configuration files")
+            + "; disconnect it before switching connection method"
+        )
     if needs_token and token_path.exists():
         if not existing_manifest or _sha256(token_path.read_text().strip()) != existing_manifest.get("token_hash"):
             raise ValueError("Existing credential is not owned; refusing replacement")
@@ -596,7 +613,7 @@ def apply_host_integration(
     # 2. PREFLIGHT: Parse every existing file and check unowned collisions
     existing_mcp_raw = ""
     parsed_mcp_json: dict[str, Any] = {}
-    if "mcp" in selected and mcp_target.is_file():
+    if "mcp" in writes and mcp_target.is_file():
         existing_mcp_raw = mcp_target.read_text(encoding="utf-8")
         if host == "codex":
             parsed_codex_toml = _validate_toml_syntax(existing_mcp_raw, str(mcp_target))
@@ -629,7 +646,7 @@ def apply_host_integration(
 
     existing_hooks_raw = ""
     parsed_hooks_json: dict[str, Any] = {}
-    if "hooks" in selected and hooks_target.is_file():
+    if "hooks" in writes and hooks_target.is_file():
         existing_hooks_raw = hooks_target.read_text(encoding="utf-8")
         if host not in ("omp", "opencode"):
             parsed_hooks_json = _validate_json_syntax(existing_hooks_raw, str(hooks_target))
@@ -658,7 +675,7 @@ def apply_host_integration(
 
     legacy_skill_to_remove: Path | None = None
     daily_rule_ownership = {}
-    daily_rule = bundle.skill_or_command.get("daily_rule") if "skill" in selected else None
+    daily_rule = bundle.skill_or_command.get("daily_rule") if "skill" in writes else None
     daily_rule_target = None
     codex_rule_changes = []
     if daily_rule and host == "codex":
@@ -673,7 +690,7 @@ def apply_host_integration(
         if old_rule is not None and ("skill" not in installed or digest(old_rule) != (existing_manifest or {}).get("daily_rule_hash")):
             raise ValueError(f"Refusing to overwrite an unowned or modified rule at {daily_rule_target}.")
         daily_rule_ownership["daily_rule_hash"] = _sha256(daily_rule["content"])
-    if "skill" in selected:
+    if "skill" in writes:
         manifest_skill_target = (
             _assert_path_safe(Path(str(existing_manifest["skill_target"])), resolved_home)
             if existing_manifest and existing_manifest.get("skill_target")
@@ -735,7 +752,7 @@ def apply_host_integration(
 
     if needs_token: record_backup(token_path)
     for component, target in [("mcp", mcp_target), ("hooks", hooks_target), ("skill", skill_target)]:
-        if component in selected: record_backup(target)
+        if component in writes: record_backup(target)
     if legacy_skill_to_remove is not None:
         record_backup(legacy_skill_to_remove)
     if daily_rule_target is not None:
@@ -757,7 +774,7 @@ def apply_host_integration(
             write_target(token_path, token.strip() + "\n", mode=0o600)
             details.append(f"Saved token with 0600 permissions at {token_path}")
 
-        if "mcp" in selected:
+        if "mcp" in writes:
             # 4. Write / Merge MCP configuration (0600 because it contains literal token)
             owned_mcp_entry: Any = None
             if host == "codex":
@@ -790,7 +807,7 @@ def apply_host_integration(
             write_target(runner_target, runner_source, mode=0o700)
             details.append(f"Installed enqueue-only host hook at {runner_target}")
 
-        if "hooks" in selected:
+        if "hooks" in writes:
             # 5. Write / Merge Hooks / Extension configuration
             owned_hook_commands: list[str] = []
 
@@ -872,7 +889,7 @@ def apply_host_integration(
                     hooks_mode = stat.S_IMODE(hooks_target.stat().st_mode) if hooks_target.is_file() else 0o600
                     write_target(hooks_target, updated_hooks, mode=hooks_mode)
                     details.append(f"Merged owned hook sections into {hooks_target}")
-        if "skill" in selected:
+        if "skill" in writes:
             # 6. Install Skill or Command (and clean up verified owned legacy skill path if migrating)
             write_target(skill_target, bundle.skill_or_command["content"], mode=0o644)
             details.append(f"Installed skill/command to {skill_target}")
@@ -906,24 +923,25 @@ def apply_host_integration(
             "components": sorted(installed | selected),
             "agent_id": agent_id,
             "version": "2.0.0",
+            **({"delivery": DELIVERY_PLUGIN} if delivery == DELIVERY_PLUGIN else {}),
             "token_path": str(token_path),
             "token_hash": _sha256(token.strip()) if needs_token else (existing_manifest or {}).get("token_hash"),
             "mcp_target": str(mcp_target),
             "mcp_format": bundle.mcp_config["format"],
-            "mcp_container_path": (container_path if host != "codex" else ["mcp_servers"]) if "mcp" in selected else (existing_manifest or {}).get("mcp_container_path"),
-            "mcp_shape": ("servers" if host == "opencode" and container_path == ["mcp", "servers"] else None) if "mcp" in selected else (existing_manifest or {}).get("mcp_shape"),
-            "owned_mcp_entry_sha256": _entry_digest(owned_mcp_entry) if "mcp" in selected else (existing_manifest or {}).get("owned_mcp_entry_sha256"),
+            "mcp_container_path": (container_path if host != "codex" else ["mcp_servers"]) if "mcp" in writes else (existing_manifest or {}).get("mcp_container_path"),
+            "mcp_shape": ("servers" if host == "opencode" and container_path == ["mcp", "servers"] else None) if "mcp" in writes else (existing_manifest or {}).get("mcp_shape"),
+            "owned_mcp_entry_sha256": _entry_digest(owned_mcp_entry) if "mcp" in writes else (existing_manifest or {}).get("owned_mcp_entry_sha256"),
             "hooks_target": str(hooks_target),
-            "owned_hooks_commands": sorted(set(owned_hook_commands)) if "hooks" in selected else (existing_manifest or {}).get("owned_hooks_commands", []),
-            "hooks_hash": (_sha256(bundle.hooks_config["content"]) if host in ("omp", "opencode") else None) if "hooks" in selected else (existing_manifest or {}).get("hooks_hash"),
+            "owned_hooks_commands": sorted(set(owned_hook_commands)) if "hooks" in writes else (existing_manifest or {}).get("owned_hooks_commands", []),
+            "hooks_hash": (_sha256(bundle.hooks_config["content"]) if host in ("omp", "opencode") else None) if "hooks" in writes else (existing_manifest or {}).get("hooks_hash"),
             "hook_runner_path": str(runner_target) if runner_target is not None else (existing_manifest or {}).get("hook_runner_path"),
             "hook_runner_hash": _sha256(CC_HOOK_PATH.read_text(encoding="utf-8")) if runner_target is not None else (existing_manifest or {}).get("hook_runner_hash"),
             "skill_target": str(skill_target),
-            "skill_hash": _sha256(bundle.skill_or_command["content"]) if "skill" in selected else (existing_manifest or {}).get("skill_hash"),
+            "skill_hash": _sha256(bundle.skill_or_command["content"]) if "skill" in writes else (existing_manifest or {}).get("skill_hash"),
         }
         manifest_data.update(daily_rule_ownership)
         if "owned_mcp_entry" in manifest_data:
-            if "mcp" not in selected:
+            if "mcp" not in writes:
                 manifest_data["owned_mcp_entry_sha256"] = _entry_digest(manifest_data["owned_mcp_entry"])
             del manifest_data["owned_mcp_entry"]
         write_target(

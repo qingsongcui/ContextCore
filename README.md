@@ -46,6 +46,17 @@ The native macOS bundle ships a self-contained Python runtime, backend service (
 
 Developer ID signing, Apple notarization, clean-Mac physical Gatekeeper acceptance, and live upgrade acceptance remain open boundaries documented in [release readiness](docs/release-readiness.md).
 
+### Claude Code plugin (optional)
+
+Instead of letting the app write `~/.claude.json`, `~/.claude/settings.json`, and `~/.claude/skills`, Claude Code users can load Senrelay as a plugin:
+
+```text
+/plugin marketplace add qingsongcui/ContextCore
+/plugin install senrelay@senrelay
+```
+
+Then click **Connect** for Claude Code in the app. When the plugin is enabled, the app writes only its local credential (`~/.contextcore/credentials/claude-code.token`, mode 0600) and leaves Claude Code's configuration files untouched; the plugin supplies the MCP tools, the `/senrelay:contextcore` relay skill, and the lifecycle hooks. Plugin-aware connection requires the app from `v1.0.0-beta.8` or a source build of `main`. If Claude Code was already connected through configuration files, disconnect it in the app first.
+
 ## Daily-use workflow
 
 ### Navigation and layout

@@ -291,3 +291,10 @@ DAILY_MEMORY_RULE_PATHS = {
     "antigravity": "~/.gemini/config/rules/senrelay-working-memory.md",
 }
 CODEX_DAILY_MEMORY_FILES = ("~/.codex/AGENTS.override.md", "~/.codex/AGENTS.md")
+
+# How a host's MCP/hook/skill components reach the host.
+# "files": the app writes the host's own config files (default).
+# "plugin": the Senrelay Claude Code plugin ships them; the app writes only the credential.
+DELIVERY_FILES = "files"
+DELIVERY_PLUGIN = "plugin"
+CLAUDE_CODE_PLUGIN_NAME = "senrelay"

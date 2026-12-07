@@ -11,13 +11,27 @@ from pathlib import Path
 from app.config import settings
 from app.integrations.config_transactions import ConfigurationTransactions, ConfigurationError, canonical, configuration_lock
 from app.integrations.installer import apply_host_integration, _manifest_path
-from app.integrations.constants import SUPPORTED_HOSTS
+from app.integrations.constants import SUPPORTED_HOSTS, HOST_CONFIG_PATHS, CLAUDE_CODE_PLUGIN_NAME, DELIVERY_FILES, DELIVERY_PLUGIN
 from app.integrations.recovery import plan_recovery, read_file
 from app.integrations.secret_store import KeychainSecretStore
 from app.services.host_config_roots import override_root, require_integration_root
 from app.services.host_registry import discover_hosts, HOST_DEFINITIONS
 
 CAPABILITIES = {'context_tools': 'mcp', 'continuation': 'skill', 'lifecycle': 'hooks'}
+
+
+def claude_code_plugin_enabled(home):
+    """True when the user-scope Claude Code settings enable the Senrelay plugin."""
+    from app.integrations.installer import _resolve_host_path
+    try:
+        raw, _ = read_file(_resolve_host_path(HOST_CONFIG_PATHS['claude-code']['hooks'], home), home)
+        data = json.loads(raw) if raw else {}
+    except (ValueError, OSError):
+        return False
+    enabled = data.get('enabledPlugins') if isinstance(data, dict) else None
+    return isinstance(enabled, dict) and any(
+        isinstance(key, str) and key.split('@', 1)[0] == CLAUDE_CODE_PLUGIN_NAME and value is True
+        for key, value in enabled.items())
 
 
 def grants_key(host):
@@ -91,7 +105,10 @@ class ConnectionPlans:
             raise ConfigurationError('Credential file is missing; explicit recovery is required')
         return '<credential-created-after-confirmation>' if preview else f'cc_agent_{host}_{secrets.token_hex(16)}'
 
-    def _render(self, host, operation, components, base_url, *, preview):
+    def delivery_for(self, host):
+        return DELIVERY_PLUGIN if host == 'claude-code' and claude_code_plugin_enabled(self.home) else DELIVERY_FILES
+
+    def _render(self, host, operation, components, base_url, *, preview, delivery=DELIVERY_FILES):
         if operation in ('uninstall', 'pause', 'resume'):
             recovery = plan_recovery(host, self.home, components=components)
             if operation != 'uninstall':
@@ -100,7 +117,8 @@ class ConnectionPlans:
             return {str(c.path): c.after for c in recovery.changes}, None
         token = self._token(host, preview=preview) if set(components) & {'mcp', 'hooks'} else ''
         result = apply_host_integration(host, token=token, confirmed=True, home=self.home,
-                                        base_url=base_url, components=components, prepare_only=True)
+                                        base_url=base_url, components=components, prepare_only=True,
+                                        delivery=delivery)
         return result.prepared_files, token or None
 
     def create(self, host, body, base_url):
@@ -129,8 +147,10 @@ class ConnectionPlans:
             manifest = _manifest_path(host, self.home)
             if operation == 'update' and not manifest.exists():
                 raise ConfigurationError('No installed components to update')
-            files, _ = self._render(host, operation, components, base_url, preview=True)
+            delivery = self.delivery_for(host)
+            files, _ = self._render(host, operation, components, base_url, preview=True, delivery=delivery)
             metadata = {'namespace': 'connections', 'host_id': host, 'surface': surface, 'operation': operation,
+                        'delivery': delivery,
                         'capabilities': capabilities, 'components': components, 'base_url': base_url, 'shared_profile': shared_profile,
                         'host_identity': self._host_identity(host, surface), 'state_hash': self._state_hash(host),
                         'expires_at': (datetime.now(timezone.utc)+timedelta(minutes=30)).isoformat(),
@@ -163,7 +183,8 @@ class ConnectionPlans:
             token = None
             def render(_plan):
                 nonlocal token
-                files, token = self._render(host, meta['operation'], meta['components'], meta['base_url'], preview=False)
+                files, token = self._render(host, meta['operation'], meta['components'], meta['base_url'], preview=False,
+                                            delivery=meta.get('delivery', DELIVERY_FILES))
                 return files
             def finalize(conn, applying):
                 if self._state_hash(host, conn) != meta['state_hash']:
@@ -197,7 +218,8 @@ def public_plan(plan):
     meta = payload['metadata']
     return {'id': plan['id'], 'version': plan['version'], 'status': plan['status'],
             'host_id': meta['host_id'], 'surface': meta['surface'], 'operation': meta['operation'],
-            'capabilities': meta['capabilities'], 'expires_at': meta['expires_at'],
+            'capabilities': meta['capabilities'], 'delivery': meta.get('delivery', DELIVERY_FILES),
+            'expires_at': meta['expires_at'],
             'host_identity': meta['host_identity'], 'dependencies': meta['dependencies'], 'risks': meta['risks'],
             'files': [{k: v for k, v in item.items() if k in ('path', 'before_hash', 'after_hash', 'stage')}
                       for item in payload['files']],
