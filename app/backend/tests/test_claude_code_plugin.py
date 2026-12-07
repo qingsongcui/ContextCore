@@ -23,7 +23,10 @@ def test_plugin_skill_matches_app_installed_skill():
 def test_mcp_uses_header_helper_and_no_literal_token():
     server = json.loads((PLUGIN / ".mcp.json").read_text())["mcpServers"]["contextcore"]
     assert server["type"] == "http"
-    assert "127.0.0.1:8420/mcp/" in server["url"]
+    # The directory requires https, "" or a user_config value; the loopback default lives in userConfig.
+    assert server["url"] == "${user_config.mcp_url}"
+    manifest = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text())
+    assert manifest["userConfig"]["mcp_url"]["default"] == "http://127.0.0.1:8420/mcp/"
     assert "headers" not in server
     assert server["headersHelper"].endswith("/scripts/mcp-headers.sh")
 
@@ -100,3 +103,11 @@ def test_hook_is_silent_noop_without_app_token_or_with_global_hooks(tmp_path):
         json.dumps({"hooks": {"Stop": [{"hooks": [{"command": "/x/senrelay-service --hook claude-code stop"}]}]}}))
     assert _run("hook.sh", ["stop"], tmp_path, SENRELAY_SERVICE=str(service)).returncode == 0
     assert not log.exists()
+
+
+def test_plugin_ships_readme_and_license():
+    readme = (PLUGIN / "README.md").read_text()
+    assert len(readme.split()) >= 40
+    for disclosed in ("127.0.0.1:8420", "claude-code.token", "senrelay-service", "settings.json"):
+        assert disclosed in readme
+    assert (PLUGIN / "LICENSE").read_bytes() == (REPO / "LICENSE").read_bytes()

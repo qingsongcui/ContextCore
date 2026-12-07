@@ -1,7 +1,7 @@
 {
   "name": "senrelay",
   "displayName": "Senrelay",
-  "version": "1.0.0-beta.8",
+  "version": "1.0.0-beta.8.1",
   "description": "Local working memory and cross-agent conversation relay. Connects Claude Code to the Senrelay macOS app on 127.0.0.1; nothing leaves your machine.",
   "author": {
     "name": "Senrelay",
@@ -21,5 +21,18 @@
   "icon": "./.claude-plugin/icon.png",
   "documentationUrl": "https://senrelay.com/claude-code-memory.html",
   "supportUrl": "https://github.com/qingsongcui/ContextCore/issues",
-  "privacyPolicyUrl": "https://senrelay.com/privacy.html"
+  "privacyPolicyUrl": "https://senrelay.com/privacy.html",
+  "userConfig": {
+    "mcp_url": {
+      "type": "string",
+      "title": "Senrelay MCP endpoint",
+      "description": "Loopback MCP endpoint of the Senrelay app on this Mac. Change it only if you run Senrelay on another port.",
+      "default": "http://127.0.0.1:8420/mcp/"
+    }
+  },
+  "network": {
+    "hosts": [
+      "127.0.0.1"
+    ]
+  }
 }
