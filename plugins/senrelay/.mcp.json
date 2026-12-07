@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "contextcore": {
+      "type": "http",
+      "url": "${SENRELAY_MCP_URL:-http://127.0.0.1:8420/mcp/}",
+      "headersHelper": "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/mcp-headers.sh"
+    }
+  }
+}

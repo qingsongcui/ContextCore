@@ -1,0 +1,18 @@
+{
+  "name": "senrelay",
+  "owner": {
+    "name": "Senrelay",
+    "url": "https://github.com/qingsongcui/ContextCore"
+  },
+  "metadata": {
+    "description": "Senrelay local working memory and cross-agent conversation relay for Claude Code."
+  },
+  "plugins": [
+    {
+      "name": "senrelay",
+      "source": "./plugins/senrelay",
+      "description": "Connect Claude Code to the local Senrelay app: working-memory MCP tools, the /senrelay:contextcore relay skill, and lifecycle hooks.",
+      "category": "productivity"
+    }
+  ]
+}

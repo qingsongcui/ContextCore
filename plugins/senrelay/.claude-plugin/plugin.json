@@ -1,0 +1,25 @@
+{
+  "name": "senrelay",
+  "displayName": "Senrelay",
+  "version": "1.0.0-beta.7",
+  "description": "Local working memory and cross-agent conversation relay. Connects Claude Code to the Senrelay macOS app on 127.0.0.1; nothing leaves your machine.",
+  "author": {
+    "name": "Senrelay",
+    "url": "https://github.com/qingsongcui/ContextCore"
+  },
+  "homepage": "https://senrelay.com/",
+  "repository": "https://github.com/qingsongcui/ContextCore",
+  "license": "MIT",
+  "keywords": [
+    "memory",
+    "context",
+    "handoff",
+    "relay",
+    "mcp",
+    "local-first"
+  ],
+  "icon": "./.claude-plugin/icon.png",
+  "documentationUrl": "https://senrelay.com/claude-code-memory.html",
+  "supportUrl": "https://github.com/qingsongcui/ContextCore/issues",
+  "privacyPolicyUrl": "https://senrelay.com/privacy.html"
+}
