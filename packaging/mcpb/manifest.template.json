@@ -1,0 +1,60 @@
+{
+  "manifest_version": "0.3",
+  "name": "senrelay-contextcore",
+  "display_name": "Senrelay (ContextCore) — Multi-Agent Relay & Memory",
+  "version": "@VERSION@",
+  "description": "Local macOS working memory and cross-agent conversation relay. Bridges your MCP client to the Senrelay app on 127.0.0.1; nothing leaves your machine.",
+  "author": {
+    "name": "Qingsong Cui (George O'Nair)",
+    "url": "https://senrelay.com/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/qingsongcui/ContextCore.git"
+  },
+  "homepage": "https://senrelay.com/",
+  "documentation": "https://senrelay.com/guide.html",
+  "support": "https://github.com/qingsongcui/ContextCore/issues",
+  "icon": "icon.png",
+  "license": "MIT",
+  "compatibility": {
+    "platforms": ["darwin"],
+    "runtimes": { "node": ">=18.0.0" }
+  },
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server/index.js"],
+      "env": {
+        "CONTEXTCORE_MCP_URL": "${user_config.mcp_url}",
+        "CONTEXTCORE_MCP_TOKEN": "${user_config.bearer_token}",
+        "CONTEXTCORE_TOKEN_FILE": "${user_config.token_file}"
+      }
+    }
+  },
+  "user_config": {
+    "mcp_url": {
+      "type": "string",
+      "title": "Local Senrelay MCP endpoint",
+      "description": "Loopback HTTP MCP endpoint served by Senrelay.app on macOS.",
+      "default": "http://127.0.0.1:8420/mcp/",
+      "required": false
+    },
+    "token_file": {
+      "type": "string",
+      "title": "Senrelay credential file",
+      "description": "0600 credential the Senrelay app writes when you connect an Agent. Used when no token is entered below.",
+      "default": "${HOME}/.contextcore/credentials/claude-code.token",
+      "required": false
+    },
+    "bearer_token": {
+      "type": "string",
+      "title": "Bearer token (optional)",
+      "description": "Overrides the credential file. Leave empty to read the file the app wrote.",
+      "sensitive": true,
+      "required": false
+    }
+  }
+}

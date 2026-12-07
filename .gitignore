@@ -48,3 +48,6 @@ app/macos/dist-*/
 *.p8
 AuthKey_*.p8
 *.notarytool-keychain
+
+# Built MCP bundle (scripts/build_mcpb.py)
+/dist/mcpb/
