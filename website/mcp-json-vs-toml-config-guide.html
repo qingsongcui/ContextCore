@@ -5,16 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#121412">
   <meta name="robots" content="noindex, nofollow">
-  <title>Claude Code、Cursor 与 Codex MCP 配置 — JSON 转 TOML 指南</title>
-  <meta name="description" content="对照 Claude Code、Cursor 的 MCP JSON 与 Codex config.toml 配置示例，检查本机服务连接、配置路径和加载结果。">
+  <title>Claude Code mcp.json、Cursor 与 Codex MCP 配置：JSON 与 TOML 对照</title>
+  <meta name="description" content="Claude Code、Cursor 和 Codex 分别从哪里读取 MCP 服务器配置，mcp.json 如何对应 Codex 的 config.toml，以及服务器加载失败时怎么排查。">
   <meta property="og:type" content="article">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:site_name" content="Senrelay · 续境">
-  <meta property="og:title" content="Claude Code、Cursor 与 Codex MCP 配置 — JSON 转 TOML 指南">
-  <meta property="og:description" content="对照 Claude Code、Cursor 的 MCP JSON 与 Codex config.toml 配置示例，检查本机服务连接、配置路径和加载结果。">
+  <meta property="og:title" content="Claude Code mcp.json、Cursor 与 Codex MCP 配置：JSON 与 TOML 对照">
+  <meta property="og:description" content="Claude Code、Cursor 和 Codex 分别从哪里读取 MCP 服务器配置，mcp.json 如何对应 Codex 的 config.toml，以及服务器加载失败时怎么排查。">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Claude Code、Cursor 与 Codex MCP 配置 — JSON 转 TOML 指南">
-  <meta name="twitter:description" content="对照 Claude Code、Cursor 的 MCP JSON 与 Codex config.toml 配置示例，检查本机服务连接、配置路径和加载结果。">
+  <meta name="twitter:title" content="Claude Code mcp.json、Cursor 与 Codex MCP 配置：JSON 与 TOML 对照">
+  <meta name="twitter:description" content="Claude Code、Cursor 和 Codex 分别从哪里读取 MCP 服务器配置，mcp.json 如何对应 Codex 的 config.toml，以及服务器加载失败时怎么排查。">
   <!-- deployment-metadata -->
   <link rel="icon" href="./favicon.ico" sizes="48x48">
   <link rel="icon" href="./assets/icon-192.png" type="image/png" sizes="192x192">
@@ -249,6 +249,12 @@
       font-size: 13px;
       line-height: 1.7;
     }
+    .table-wrap { overflow-x: auto; margin: 0 0 24px; }
+    .table-wrap table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.6; }
+    .table-wrap th, .table-wrap td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+    .table-wrap th { color: var(--sage); font-weight: 560; font-size: 12.5px; letter-spacing: 0.02em; }
+    .guide-section ul { padding-left: 1.2em; line-height: 1.8; }
+    .guide-section li { margin-bottom: 8px; }
   </style>
 </head>
 <body>
@@ -262,86 +268,210 @@
 </div>
 </header>
 
-<main id="main" class="wrap guide-page"><div class="guide-header"><h1 data-zh="Claude Code、Cursor 与 Codex MCP 配置 — JSON 转 TOML 指南" data-en="Senrelay — MCP Config Guide for Claude, Cursor &amp; Codex">Claude Code、Cursor 与 Codex MCP 配置 — JSON 转 TOML 指南</h1>
-<p class="guide-lead" data-zh="对照 Claude Code、Cursor 的 MCP JSON 与 Codex config.toml 配置示例，检查本机服务连接、配置路径和加载结果。" data-en="Compare Claude Code and Cursor MCP JSON with Codex config.toml examples, then verify configuration paths and the local service connection.">对照 Claude Code、Cursor 的 MCP JSON 与 Codex config.toml 配置示例，检查本机服务连接、配置路径和加载结果。</p>
-<p data-zh="更新于 2026-11-17 · Senrelay 维护者" data-en="Updated November 17, 2026 · Senrelay maintainers">更新于 2026-11-17 · Senrelay 维护者</p>
+<main id="main" class="wrap guide-page"><div class="guide-header"><h1 data-zh="Claude Code mcp.json、Cursor 与 Codex MCP 配置：JSON 与 TOML 对照" data-en="Claude Code mcp.json, Cursor and Codex MCP Config: JSON vs TOML">Claude Code mcp.json、Cursor 与 Codex MCP 配置：JSON 与 TOML 对照</h1>
+<p class="guide-lead" data-zh="Claude Code、Cursor 和 Codex 分别从哪里读取 MCP 服务器配置，mcp.json 如何对应 Codex 的 config.toml，以及服务器加载失败时怎么排查。" data-en="Where Claude Code, Cursor and Codex read MCP server settings, how mcp.json maps to Codex config.toml, and how to fix servers that fail to load.">Claude Code、Cursor 和 Codex 分别从哪里读取 MCP 服务器配置，mcp.json 如何对应 Codex 的 config.toml，以及服务器加载失败时怎么排查。</p>
+<p data-zh="更新于 2026-12-08 · Senrelay 维护者" data-en="Updated December 8, 2026 · Senrelay maintainers">更新于 2026-12-08 · Senrelay 维护者</p>
 </div>
 <div data-guide-section="zh">
-<section class="guide-section" id="claude-code-mcp"><h2>Claude Code MCP 配置示例</h2>
-<p><code>~/.claude.json</code></p>
+<section class="guide-section" id="where"><h2>各工具从哪里读取 MCP 配置</h2>
+<p>Claude Code 和 Cursor 都用 JSON 里的 <code>mcpServers</code> 对象；Codex 用 <code>config.toml</code> 里的 TOML 表。服务器信息是一样的，只是文件位置和写法不同。</p>
+<div class="table-wrap"><table><thead><tr><th>工具</th><th>项目级文件</th><th>全局文件</th><th>格式</th></tr></thead><tbody><tr><td>Claude Code</td><td>项目根目录 <code>.mcp.json</code>（project 范围，可提交到仓库）</td><td><code>~/.claude.json</code>：顶层 <code>mcpServers</code> 为 user 范围；写在项目条目下为 local 范围（默认）</td><td>JSON</td></tr><tr><td>Cursor</td><td>项目内 <code>.cursor/mcp.json</code></td><td><code>~/.cursor/mcp.json</code></td><td>JSON</td></tr><tr><td>Codex</td><td>—</td><td><code>~/.codex/config.toml</code>，每个服务器一个 <code>[mcp_servers.&lt;名称&gt;]</code> 表</td><td>TOML</td></tr></tbody></table></div>
+<p>Claude Code 有三种范围：<strong>local</strong>（默认）只对你在当前项目生效；<strong>project</strong> 写入 <code>.mcp.json</code>，团队成员批准后也能用；<strong>user</strong> 对本机所有项目生效。同名服务器同时存在时，优先级为 local &gt; project &gt; user。</p>
+</section>
+
+<section class="guide-section" id="claude-code-mcp"><h2>Claude Code mcp.json 示例</h2>
+<p>本地命令行服务器（stdio）需要 <code>command</code>，可选 <code>args</code> 和 <code>env</code>：</p>
+<pre class="code-block"><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;filesystem&quot;: {
+      &quot;command&quot;: &quot;npx&quot;,
+      &quot;args&quot;: [&quot;-y&quot;, &quot;@modelcontextprotocol/server-filesystem&quot;, &quot;/Users/me/projects&quot;],
+      &quot;env&quot;: { &quot;LOG_LEVEL&quot;: &quot;info&quot; }
+    }
+  }
+}</code></pre>
+<p>远程或本机 HTTP 服务器用 <code>"type": "http"</code>，加 <code>url</code> 和可选的 <code>headers</code>。<code>.mcp.json</code> 里可以用 <code>${VAR}</code> 和 <code>${VAR:-默认值}</code> 引用环境变量，令牌不必写进仓库：</p>
 <pre class="code-block"><code class="language-json">{
   &quot;mcpServers&quot;: {
     &quot;contextcore&quot;: {
       &quot;type&quot;: &quot;http&quot;,
-      &quot;url&quot;: &quot;http://127.0.0.1:8420/mcp/&quot;
+      &quot;url&quot;: &quot;http://127.0.0.1:8420/mcp/&quot;,
+      &quot;headers&quot;: { &quot;Authorization&quot;: &quot;Bearer ${SENRELAY_TOKEN}&quot; }
     }
   }
-}</code></pre></section>
+}</code></pre>
+<p>也可以不手改 JSON，用命令行按范围写入：</p>
+<pre class="code-block"><code class="language-bash"># remote (HTTP) server, available in every project
+claude mcp add --transport http --scope user contextcore http://127.0.0.1:8420/mcp/ \
+  --header &quot;Authorization: Bearer $SENRELAY_TOKEN&quot;
 
-<section class="guide-section" id="cursor-mcp"><h2>Cursor MCP 配置示例</h2>
-<p><code>~/.cursor/mcp.json</code></p>
+# local (stdio) server, shared with the team through .mcp.json
+claude mcp add --scope project filesystem -- npx -y @modelcontextprotocol/server-filesystem .
+
+claude mcp list          # every server and whether it connects
+claude mcp get contextcore
+claude mcp remove contextcore</code></pre>
+<p>会话里输入 <code>/mcp</code> 可查看各服务器状态和工具，并为使用 OAuth 的服务器登录。<code>sse</code> 传输仍可用，但已被 <code>http</code> 取代。</p>
+</section>
+
+<section class="guide-section" id="cursor-mcp"><h2>Cursor mcp.json 示例</h2>
+<p>Cursor 使用相同的 <code>mcpServers</code> 结构。远程服务器只需 <code>url</code>（不写 <code>type</code>），本地服务器用 <code>command</code> 和 <code>args</code>。变量写法与 Claude Code 不同：环境变量用 <code>${env:NAME}</code>，另有 <code>${userHome}</code> 和 <code>${workspaceFolder}</code>。</p>
 <pre class="code-block"><code class="language-json">{
   &quot;mcpServers&quot;: {
     &quot;contextcore&quot;: {
-      &quot;url&quot;: &quot;http://127.0.0.1:8420/mcp/&quot;
+      &quot;url&quot;: &quot;http://127.0.0.1:8420/mcp/&quot;,
+      &quot;headers&quot;: { &quot;Authorization&quot;: &quot;Bearer ${env:SENRELAY_TOKEN}&quot; }
+    },
+    &quot;filesystem&quot;: {
+      &quot;command&quot;: &quot;npx&quot;,
+      &quot;args&quot;: [&quot;-y&quot;, &quot;@modelcontextprotocol/server-filesystem&quot;, &quot;${workspaceFolder}&quot;]
     }
   }
-}</code></pre></section>
+}</code></pre>
+<p>保存后到 Cursor 设置 → MCP 查看服务器是否启用、提供了几个工具。显示红色通常是命令不在 Cursor 的 <code>PATH</code> 里，或地址连不上。</p>
+</section>
 
-<section class="guide-section" id="codex-mcp"><h2>Codex MCP 配置示例</h2>
-<p><code>~/.codex/config.toml</code></p>
-<pre class="code-block"><code class="language-toml">[mcp_servers.contextcore]
-url = &quot;http://127.0.0.1:8420/mcp/&quot;</code></pre></section>
+<section class="guide-section" id="codex-mcp"><h2>Codex config.toml 示例</h2>
+<p>Codex 每个服务器是一张 TOML 表。HTTP 服务器用 <code>url</code>；stdio 服务器用 <code>command</code>、<code>args</code>、<code>env</code>。超时和开关写在同一张表里。</p>
+<pre class="code-block"><code class="language-toml"># ~/.codex/config.toml
+[mcp_servers.contextcore]
+url = &quot;http://127.0.0.1:8420/mcp/&quot;
+bearer_token_env_var = &quot;SENRELAY_TOKEN&quot;   # or: http_headers = { Authorization = &quot;Bearer ...&quot; }
+startup_timeout_sec = 20
+tool_timeout_sec = 60
+enabled = true
 
-<section class="guide-section" id="verify"><h2>加载与排查</h2>
-<p>先启动 Senrelay，再保存对应宿主的配置。合并服务区块并保留已有配置，在宿主内重新加载 MCP。检查 contextcore 服务是否连通、工具是否可列出。桌面版适用 macOS 14.0+ Apple Silicon，本机服务地址为 http://127.0.0.1:8420/mcp/。连接失败时先核对进程、端口和宿主实际读取的配置路径。</p>
+[mcp_servers.filesystem]
+command = &quot;npx&quot;
+args = [&quot;-y&quot;, &quot;@modelcontextprotocol/server-filesystem&quot;, &quot;/Users/me/projects&quot;]
+env = { LOG_LEVEL = &quot;info&quot; }</code></pre>
+<pre class="code-block"><code class="language-bash">codex mcp add filesystem -- npx -y @modelcontextprotocol/server-filesystem .
+codex mcp add contextcore --url http://127.0.0.1:8420/mcp/
+codex mcp list</code></pre>
+<p>在 Codex 终端界面里输入 <code>/mcp</code> 可查看已加载的服务器。</p>
+</section>
+
+<section class="guide-section" id="json-to-toml"><h2>mcp.json 转 Codex TOML</h2>
+<p>每个 JSON 服务器对象对应一张 <code>[mcp_servers.&lt;名称&gt;]</code> 表，字段含义不变：</p>
+<div class="table-wrap"><table><thead><tr><th>mcp.json（Claude Code、Cursor）</th><th>config.toml（Codex）</th></tr></thead><tbody><tr><td><code>"command": "npx"</code></td><td><code>command = "npx"</code></td></tr><tr><td><code>"args": ["-y", "pkg"]</code></td><td><code>args = ["-y", "pkg"]</code></td></tr><tr><td><code>"env": { "KEY": "v" }</code></td><td><code>env = { KEY = "v" }</code></td></tr><tr><td><code>"url": "https://…"</code></td><td><code>url = "https://…"</code></td></tr><tr><td><code>"headers": { "Authorization": "Bearer …" }</code></td><td><code>http_headers = { Authorization = "Bearer …" }</code> 或 <code>bearer_token_env_var = "NAME"</code></td></tr><tr><td><code>"mcpServers": { "name": {…} }</code></td><td><code>[mcp_servers.name]</code></td></tr></tbody></table></div>
+<p>最常见的两个坑：TOML 字符串必须用双引号；内联表（<code>{ KEY = "v" }</code>）必须写在一行。Codex 不解析 Claude 风格的 <code>${VAR}</code>，请用 <code>bearer_token_env_var</code> 或 <code>env</code>，不要直接粘贴密钥。</p>
+</section>
+
+<section class="guide-section" id="verify"><h2>MCP 服务器加载失败排查</h2>
+<ul><li><strong>列表里没有服务器</strong>：确认改的是工具实际读取的文件（见上表），JSON 格式正确——多一个逗号整个文件都会失效。保存后重启工具或重新加载 MCP。</li><li><strong>Claude Code 不加载项目级服务器</strong>：<code>.mcp.json</code> 里的服务器需要先批准一次，用 <code>claude mcp list</code> 或 <code>/mcp</code> 查看是否待批准。</li><li><strong>找不到 <code>npx</code> 或 <code>uvx</code></strong>：图形界面应用不一定继承终端的 <code>PATH</code>，在 <code>command</code> 里写可执行文件的绝对路径。</li><li><strong>HTTP 401 或 403</strong>：请求头或令牌缺失、过期。检查启动工具的那个终端里是否设置了环境变量。</li><li><strong>启动超时</strong>：慢的服务器需要更长启动时间，Claude Code 用 <code>MCP_TIMEOUT</code>，Codex 用 <code>startup_timeout_sec</code>。</li><li><strong>格式用错</strong>：Codex 不读 <code>mcp.json</code>；Claude Code 和 Cursor 不读 <code>config.toml</code>。</li></ul>
+</section>
+
+<section class="guide-section" id="senrelay"><h2>Senrelay：三个工具共用一个记忆服务器</h2>
+<p>Senrelay 在本机 <code>http://127.0.0.1:8420/mcp/</code> 运行 MCP 服务器，让 Claude Code、Cursor 和 Codex 共享同一份项目记忆，并能接着彼此的对话继续。上面的配置不用手写：在 Senrelay 的智能体管理里选中工具、点连接，应用会为每个工具写入正确的文件和独立令牌，也能干净地撤销。Claude Code 用户也可以直接安装 Senrelay 插件。桌面版支持 macOS 14.0+ Apple Silicon。</p>
 </section>
 
 <section class="guide-section" id="next"><h2>相关指南</h2>
-<p><a class="inline-link" href="./hosts.html">MCP 配置路径表</a> · <a class="inline-link" href="./guide.html">安装与使用</a> · <a class="inline-link" href="./relay-workflow.html">Claude Code 转 Codex</a></p>
+<p><a class="inline-link" href="./hosts.html">六个智能体的 MCP 配置路径</a> · <a class="inline-link" href="./guide.html">安装与使用</a> · <a class="inline-link" href="./relay-workflow.html">Claude Code 转 Codex 或 Cursor</a> · <a class="inline-link" href="./claude-code-memory.html">Claude Code 记忆</a></p>
 </section>
 
 <section class="guide-section" id="sources"><h2>官方配置文档</h2>
-<p><a class="inline-link" href="https://code.claude.com/docs/en/mcp">Claude Code MCP</a> · <a class="inline-link" href="https://developers.openai.com/codex/mcp/">Codex MCP</a> · <a class="inline-link" href="https://cursor.com/docs/context/mcp">Cursor MCP</a></p>
+<p><a class="inline-link" href="https://code.claude.com/docs/en/mcp">Claude Code MCP</a> · <a class="inline-link" href="https://developers.openai.com/codex/mcp/">Codex MCP</a> · <a class="inline-link" href="https://cursor.com/docs/context/mcp">Cursor MCP</a> · <a class="inline-link" href="https://modelcontextprotocol.io/">Model Context Protocol</a></p>
 </section>
 </div>
 <div data-guide-section="en">
-<section class="guide-section" id="claude-code-mcp"><h2>Claude Code MCP configuration example</h2>
-<p><code>~/.claude.json</code></p>
+<section class="guide-section" id="where"><h2>Where each tool reads MCP settings</h2>
+<p>Claude Code and Cursor both use an <code>mcpServers</code> object in JSON. Codex uses TOML tables in <code>config.toml</code>. The server definitions carry the same information; only the file and syntax differ.</p>
+<div class="table-wrap"><table><thead><tr><th>Tool</th><th>Project file</th><th>Global file</th><th>Format</th></tr></thead><tbody><tr><td>Claude Code</td><td><code>.mcp.json</code> in the project root (project scope, meant for version control)</td><td><code>~/.claude.json</code> — top-level <code>mcpServers</code> (user scope) or under the project entry (local scope, the default)</td><td>JSON</td></tr><tr><td>Cursor</td><td><code>.cursor/mcp.json</code> in the project</td><td><code>~/.cursor/mcp.json</code></td><td>JSON</td></tr><tr><td>Codex</td><td>—</td><td><code>~/.codex/config.toml</code>, one <code>[mcp_servers.&lt;name&gt;]</code> table per server</td><td>TOML</td></tr></tbody></table></div>
+<p>Claude Code has three scopes. <strong>local</strong> (default) applies to you in the current project, <strong>project</strong> writes <code>.mcp.json</code> so teammates get the same servers after approving them, and <strong>user</strong> applies to every project on your machine. When the same name exists in several scopes, local wins over project, and project wins over user.</p>
+</section>
+
+<section class="guide-section" id="claude-code-mcp"><h2>Claude Code mcp.json examples</h2>
+<p>A local command-line server (stdio transport) needs <code>command</code>, optional <code>args</code> and optional <code>env</code>:</p>
+<pre class="code-block"><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;filesystem&quot;: {
+      &quot;command&quot;: &quot;npx&quot;,
+      &quot;args&quot;: [&quot;-y&quot;, &quot;@modelcontextprotocol/server-filesystem&quot;, &quot;/Users/me/projects&quot;],
+      &quot;env&quot;: { &quot;LOG_LEVEL&quot;: &quot;info&quot; }
+    }
+  }
+}</code></pre>
+<p>A remote or local HTTP server uses <code>"type": "http"</code> with a <code>url</code> and optional <code>headers</code>. Claude Code expands <code>${VAR}</code> and <code>${VAR:-default}</code> from your environment inside <code>.mcp.json</code>, so tokens never have to be committed:</p>
 <pre class="code-block"><code class="language-json">{
   &quot;mcpServers&quot;: {
     &quot;contextcore&quot;: {
       &quot;type&quot;: &quot;http&quot;,
-      &quot;url&quot;: &quot;http://127.0.0.1:8420/mcp/&quot;
+      &quot;url&quot;: &quot;http://127.0.0.1:8420/mcp/&quot;,
+      &quot;headers&quot;: { &quot;Authorization&quot;: &quot;Bearer ${SENRELAY_TOKEN}&quot; }
     }
   }
-}</code></pre></section>
+}</code></pre>
+<p>You can also skip editing JSON and let the CLI write the right file for the scope you choose:</p>
+<pre class="code-block"><code class="language-bash"># remote (HTTP) server, available in every project
+claude mcp add --transport http --scope user contextcore http://127.0.0.1:8420/mcp/ \
+  --header &quot;Authorization: Bearer $SENRELAY_TOKEN&quot;
 
-<section class="guide-section" id="cursor-mcp"><h2>Cursor MCP configuration example</h2>
-<p><code>~/.cursor/mcp.json</code></p>
+# local (stdio) server, shared with the team through .mcp.json
+claude mcp add --scope project filesystem -- npx -y @modelcontextprotocol/server-filesystem .
+
+claude mcp list          # every server and whether it connects
+claude mcp get contextcore
+claude mcp remove contextcore</code></pre>
+<p>Inside a session, <code>/mcp</code> shows each server's status, its tools, and lets you authenticate servers that use OAuth. <code>sse</code> transport still works but is deprecated in favour of <code>http</code>.</p>
+</section>
+
+<section class="guide-section" id="cursor-mcp"><h2>Cursor mcp.json examples</h2>
+<p>Cursor reads the same <code>mcpServers</code> shape. Remote servers need only <code>url</code> (no <code>type</code> field); local servers use <code>command</code> and <code>args</code>. Cursor's variable syntax is different from Claude Code: use <code>${env:NAME}</code> for environment variables, plus <code>${userHome}</code> and <code>${workspaceFolder}</code>.</p>
 <pre class="code-block"><code class="language-json">{
   &quot;mcpServers&quot;: {
     &quot;contextcore&quot;: {
-      &quot;url&quot;: &quot;http://127.0.0.1:8420/mcp/&quot;
+      &quot;url&quot;: &quot;http://127.0.0.1:8420/mcp/&quot;,
+      &quot;headers&quot;: { &quot;Authorization&quot;: &quot;Bearer ${env:SENRELAY_TOKEN}&quot; }
+    },
+    &quot;filesystem&quot;: {
+      &quot;command&quot;: &quot;npx&quot;,
+      &quot;args&quot;: [&quot;-y&quot;, &quot;@modelcontextprotocol/server-filesystem&quot;, &quot;${workspaceFolder}&quot;]
     }
   }
-}</code></pre></section>
+}</code></pre>
+<p>After saving, open Cursor Settings → MCP to see whether each server is enabled and how many tools it exposes. A red status usually means the command is not on Cursor's <code>PATH</code> or the URL is unreachable.</p>
+</section>
 
-<section class="guide-section" id="codex-mcp"><h2>Codex MCP configuration example</h2>
-<p><code>~/.codex/config.toml</code></p>
-<pre class="code-block"><code class="language-toml">[mcp_servers.contextcore]
-url = &quot;http://127.0.0.1:8420/mcp/&quot;</code></pre></section>
+<section class="guide-section" id="codex-mcp"><h2>Codex config.toml examples</h2>
+<p>Codex defines each server as a TOML table. Streamable HTTP servers use <code>url</code>; stdio servers use <code>command</code>, <code>args</code> and <code>env</code>. Timeouts and on/off switches live in the same table.</p>
+<pre class="code-block"><code class="language-toml"># ~/.codex/config.toml
+[mcp_servers.contextcore]
+url = &quot;http://127.0.0.1:8420/mcp/&quot;
+bearer_token_env_var = &quot;SENRELAY_TOKEN&quot;   # or: http_headers = { Authorization = &quot;Bearer ...&quot; }
+startup_timeout_sec = 20
+tool_timeout_sec = 60
+enabled = true
 
-<section class="guide-section" id="verify"><h2>Load and troubleshoot the connection</h2>
-<p>Start Senrelay before saving the host configuration. Merge the service block with existing settings, then reload MCP in the host. Check whether contextcore connects and lists tools. The desktop app targets macOS 14.0+ Apple Silicon and the service uses http://127.0.0.1:8420/mcp/. If connection fails, check the process, port, and configuration path loaded by the host.</p>
+[mcp_servers.filesystem]
+command = &quot;npx&quot;
+args = [&quot;-y&quot;, &quot;@modelcontextprotocol/server-filesystem&quot;, &quot;/Users/me/projects&quot;]
+env = { LOG_LEVEL = &quot;info&quot; }</code></pre>
+<pre class="code-block"><code class="language-bash">codex mcp add filesystem -- npx -y @modelcontextprotocol/server-filesystem .
+codex mcp add contextcore --url http://127.0.0.1:8420/mcp/
+codex mcp list</code></pre>
+<p>In the Codex terminal UI, <code>/mcp</code> lists the servers that loaded.</p>
+</section>
+
+<section class="guide-section" id="json-to-toml"><h2>Convert mcp.json to Codex TOML</h2>
+<p>Each JSON server object becomes one <code>[mcp_servers.&lt;name&gt;]</code> table. Keys keep their meaning:</p>
+<div class="table-wrap"><table><thead><tr><th>mcp.json (Claude Code, Cursor)</th><th>config.toml (Codex)</th></tr></thead><tbody><tr><td><code>"command": "npx"</code></td><td><code>command = "npx"</code></td></tr><tr><td><code>"args": ["-y", "pkg"]</code></td><td><code>args = ["-y", "pkg"]</code></td></tr><tr><td><code>"env": { "KEY": "v" }</code></td><td><code>env = { KEY = "v" }</code></td></tr><tr><td><code>"url": "https://…"</code></td><td><code>url = "https://…"</code></td></tr><tr><td><code>"headers": { "Authorization": "Bearer …" }</code></td><td><code>http_headers = { Authorization = "Bearer …" }</code> or <code>bearer_token_env_var = "NAME"</code></td></tr><tr><td><code>"mcpServers": { "name": {…} }</code></td><td><code>[mcp_servers.name]</code></td></tr></tbody></table></div>
+<p>Two details catch most people: TOML strings need double quotes, and an inline table (<code>{ KEY = "v" }</code>) must stay on one line. Codex does not read Claude-style <code>${VAR}</code> placeholders in values, so use <code>bearer_token_env_var</code> or <code>env</code> instead of pasting secrets.</p>
+</section>
+
+<section class="guide-section" id="verify"><h2>Troubleshooting MCP servers that fail to load</h2>
+<ul><li><strong>Server missing from the list.</strong> Check that you edited the file the tool actually reads (see the table above) and that the JSON is valid — one trailing comma disables the whole file. Restart the tool or reload MCP after saving.</li><li><strong>Project servers ignored in Claude Code.</strong> Servers from <code>.mcp.json</code> must be approved once; run <code>claude mcp list</code> or open <code>/mcp</code> to see whether they are pending.</li><li><strong><code>npx</code> or <code>uvx</code> not found.</strong> GUI apps do not always inherit your shell <code>PATH</code>. Use the absolute path to the binary in <code>command</code>.</li><li><strong>HTTP 401 or 403.</strong> The header or token is missing or expired. Check that the environment variable is set in the shell that launched the tool.</li><li><strong>Timeouts on start.</strong> Slow servers may need a longer start-up window: <code>MCP_TIMEOUT</code> for Claude Code, <code>startup_timeout_sec</code> for Codex.</li><li><strong>Wrong file format.</strong> Codex ignores <code>mcp.json</code>; Claude Code and Cursor ignore <code>config.toml</code>.</li></ul>
+</section>
+
+<section class="guide-section" id="senrelay"><h2>Senrelay: one memory server for all three tools</h2>
+<p>Senrelay runs a local MCP server at <code>http://127.0.0.1:8420/mcp/</code> so Claude Code, Cursor and Codex share the same project memory and can continue each other's conversations. You do not need to write any of the configuration above by hand: in Senrelay, open Agent Management, choose the tool and click Connect. The app writes the correct file for each tool with its own access token and can remove it again cleanly. Claude Code users can instead install the Senrelay plugin. The desktop app runs on macOS 14.0+ with Apple Silicon.</p>
 </section>
 
 <section class="guide-section" id="next"><h2>Related guides</h2>
-<p><a class="inline-link" href="./hosts.html">MCP configuration paths</a> · <a class="inline-link" href="./guide.html">Installation and use</a> · <a class="inline-link" href="./relay-workflow.html">Claude Code to Codex</a></p>
+<p><a class="inline-link" href="./hosts.html">MCP configuration paths for six agents</a> · <a class="inline-link" href="./guide.html">Install and set up Senrelay</a> · <a class="inline-link" href="./relay-workflow.html">Continue Claude Code in Codex or Cursor</a> · <a class="inline-link" href="./claude-code-memory.html">Claude Code memory</a></p>
 </section>
 
 <section class="guide-section" id="sources"><h2>Official configuration documentation</h2>
-<p><a class="inline-link" href="https://code.claude.com/docs/en/mcp">Claude Code MCP</a> · <a class="inline-link" href="https://developers.openai.com/codex/mcp/">Codex MCP</a> · <a class="inline-link" href="https://cursor.com/docs/context/mcp">Cursor MCP</a></p>
+<p><a class="inline-link" href="https://code.claude.com/docs/en/mcp">Claude Code MCP</a> · <a class="inline-link" href="https://developers.openai.com/codex/mcp/">Codex MCP</a> · <a class="inline-link" href="https://cursor.com/docs/context/mcp">Cursor MCP</a> · <a class="inline-link" href="https://modelcontextprotocol.io/">Model Context Protocol</a></p>
 </section>
 </div>
 </main>
