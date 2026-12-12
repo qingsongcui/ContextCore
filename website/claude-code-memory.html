@@ -262,9 +262,9 @@
 </div>
 </header>
 
-<main id="main" class="wrap guide-page"><div class="guide-header"><h1 data-zh="Claude Code 记忆与上下文管理指南 — Senrelay 续境" data-en="Claude Code Memory &amp; Context Management — Senrelay">Claude Code 记忆与上下文管理指南 — Senrelay 续境</h1>
-<p class="guide-lead" data-zh="了解 Claude Code 记忆、项目规则与对话上下文的区别，并通过 Senrelay 在 Codex 或 Cursor 中接着处理已有任务。" data-en="Understand Claude Code memory, project instructions, and conversation context, then continue a task in Codex or Cursor with local, source-linked Senrelay memory.">了解 Claude Code 记忆、项目规则与对话上下文的区别，并通过 Senrelay 在 Codex 或 Cursor 中接着处理已有任务。</p>
-<p data-zh="更新于 2026-11-25 · Senrelay 维护者" data-en="Updated November 25, 2026 · Senrelay maintainers">更新于 2026-11-25 · Senrelay 维护者</p>
+<main id="main" class="wrap guide-page"><div class="guide-header"><h1 data-zh="Claude Code 记忆与上下文管理指南 — Senrelay 续境" data-en="Claude Code Memory: Where It's Stored and How It Persists Across Sessions">Claude Code 记忆与上下文管理指南 — Senrelay 续境</h1>
+<p class="guide-lead" data-zh="了解 Claude Code 记忆、项目规则与对话上下文的区别，并通过 Senrelay 在 Codex 或 Cursor 中接着处理已有任务。" data-en="Where Claude Code stores memory (CLAUDE.md files and auto memory under ~/.claude/projects), what carries across sessions and what does not, and how to continue a task in Codex or Cursor with Senrelay.">了解 Claude Code 记忆、项目规则与对话上下文的区别，并通过 Senrelay 在 Codex 或 Cursor 中接着处理已有任务。</p>
+<p data-zh="更新于 2026-12-12 · Senrelay 维护者" data-en="Updated December 12, 2026 · Senrelay maintainers">更新于 2026-12-12 · Senrelay 维护者</p>
 </div>
 <div data-guide-section="zh">
 <section class="guide-section" id="memory-context"><h2>Claude Code 记忆、规则文件和对话上下文各做什么？</h2>
@@ -297,7 +297,10 @@
 </section>
 
 <section class="guide-section" id="memory-faq"><h2>常见问题</h2>
-<div class="guide-faq"><details><summary>配置 MCP 就会自动同步全部对话吗？</summary>
+<div class="guide-faq"><details><summary>Claude Code 能记住之前的会话吗？</summary>
+<p>每个会话都从新的上下文窗口开始。跨会话保留下来的是 CLAUDE.md 规则文件和自动记忆（<code>~/.claude/projects/&lt;project&gt;/memory/</code>，启动时加载 <code>MEMORY.md</code> 的前 200 行或 25KB）。之前对话里的报错、尝试和停在哪一步留在会话记录里，不会自动带进新会话。</p>
+</details>
+<details><summary>配置 MCP 就会自动同步全部对话吗？</summary>
 <p>MCP 配置建立工具连接。会话接力还需要已接入的来源记录、目标助手的伴生指引与明确的接力指令。日常共享记忆按授权采集和使用。</p>
 </details>
 <details><summary>Senrelay 能扩展 Claude Code 的上下文窗口吗？</summary>
@@ -337,7 +340,10 @@
 </section>
 
 <section class="guide-section" id="memory-faq"><h2>Common questions</h2>
-<div class="guide-faq"><details><summary>Does adding MCP automatically sync every conversation?</summary>
+<div class="guide-faq"><details><summary>Does Claude Code remember previous sessions?</summary>
+<p>Each session starts with a fresh context window. What carries across sessions is your CLAUDE.md files and auto memory (<code>~/.claude/projects/&lt;project&gt;/memory/</code>, where the first 200 lines or 25KB of <code>MEMORY.md</code> load at startup). The errors, attempts, and stopping point of an earlier conversation stay in its transcript and are not loaded into a new session automatically.</p>
+</details>
+<details><summary>Does adding MCP automatically sync every conversation?</summary>
 <p>MCP configuration connects tools. Conversation relay also needs an available source record, companion instructions in the receiving assistant, and an explicit relay request. Everyday shared memory follows authorized collection and use.</p>
 </details>
 <details><summary>Does Senrelay increase the Claude Code context window?</summary>
@@ -372,10 +378,10 @@
   const hasBothSections = Boolean(document.querySelector('[data-guide-section="zh"]') && document.querySelector('[data-guide-section="en"]'));
   const zhTitle = document.title;
   const brandPrefix = zhTitle.split('—')[0].trim().replace(/\s*·\s*.*$/, '') || 'Senrelay';
-  const enTitle = 'Claude Code Memory & Context Management — Senrelay';
+  const enTitle = "Claude Code Memory: Where It's Stored and How It Persists Across Sessions";
   const metaDesc = document.querySelector('meta[name="description"]');
   const zhDesc = metaDesc ? metaDesc.getAttribute('content') : '';
-  const enDesc = 'Understand Claude Code memory, project instructions, and conversation context, then continue a task in Codex or Cursor with local, source-linked Senrelay memory.';
+  const enDesc = "Where Claude Code stores memory (CLAUDE.md files and auto memory under ~/.claude/projects), what carries across sessions and what does not, and how to continue a task in Codex or Cursor with Senrelay.";
 
   function detectLanguage() {
     const override = new URLSearchParams(window.location.search).get('lang');
