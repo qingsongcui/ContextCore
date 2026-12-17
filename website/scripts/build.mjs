@@ -584,14 +584,13 @@ function injectEventsScript(html) {
 function renderAnalyticsHeadTags() {
   if (!site) return [];
   const tags = [];
-  if (ga4Id && site.hostname === 'senrelay.com') {
-    tags.push(`<meta name="ga4-measurement-id" content="${escapeHtml(ga4Id)}">`,
-      `<link rel="stylesheet" href="${new URL('assets/analytics.css?v=20261204b', site).href}">`,
-      `<script defer src="${new URL('assets/analytics.js?v=20261204b', site).href}"></script>`);
-  }
-  if (clarityId) {
+  const productionAnalytics = site.hostname === 'senrelay.com';
+  if (productionAnalytics && (ga4Id || clarityId)) {
+    if (ga4Id) tags.push(`<meta name="ga4-measurement-id" content="${escapeHtml(ga4Id)}">`);
+    if (clarityId) tags.push(`<meta name="clarity-project-id" content="${escapeHtml(clarityId)}">`);
     tags.push(
-      `<script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","${escapeHtml(clarityId)}");</script>`,
+      `<link rel="stylesheet" href="${new URL('assets/analytics.css?v=20261217a', site).href}">`,
+      `<script defer src="${new URL('assets/analytics.js?v=20261217a', site).href}"></script>`,
     );
   }
   if (cfToken) {
@@ -872,6 +871,7 @@ let zhHtml = baseIndexHtml
   .replaceAll('href="./favicon.ico"', 'href="../favicon.ico"')
   .replaceAll('href="./assets/', 'href="../assets/')
   .replaceAll('src="./assets/', 'src="../assets/')
+  .replaceAll('poster="./assets/', 'poster="../assets/')
   .replaceAll('href="./pricing.md"', 'href="../pricing.md"')
   .replace(
     /<div class="language-switch"[^>]*>[\s\S]*?<\/div>/,

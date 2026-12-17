@@ -1,0 +1,35 @@
+1
+00:00:01,250 --> 00:00:04,148
+Turn 84. Deep in the flow.
+
+2
+00:00:08,500 --> 00:00:12,158
+Switch agents, and you explain it all from scratch.
+
+3
+00:00:12,550 --> 00:00:14,870
+Now, it takes one command.
+
+4
+00:00:15,250 --> 00:00:19,112
+Full transcript. Clear boundaries. Ready to continue.
+
+5
+00:00:20,400 --> 00:00:23,848
+Every decision, cited to the exact turn.
+
+6
+00:00:25,000 --> 00:00:28,200
+Six agents, sharing one working memory.
+
+7
+00:00:28,250 --> 00:00:30,808
+All running locally on your Mac.
+
+8
+00:00:31,150 --> 00:00:33,280
+Open source, and free.
+
+9
+00:00:36,750 --> 00:00:40,040
+Senrelay. New agent. Same thread.

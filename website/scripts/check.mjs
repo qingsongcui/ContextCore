@@ -476,10 +476,15 @@ if (production) {
     assert.match(doc, /property="og:image:width" content="192"/);
     if (expectedClarityId) {
       assert.ok(
-        doc.includes('https://www.clarity.ms/tag/') && doc.includes(`"${expectedClarityId}"`),
-        `Clarity script tag with ID ${expectedClarityId} injected in production`,
+        doc.includes(`<meta name="clarity-project-id" content="${expectedClarityId}">`),
+        `Clarity meta tag with ID ${expectedClarityId} injected in production`,
+      );
+      assert.ok(
+        !doc.includes('https://www.clarity.ms/tag/'),
+        'Clarity script must not be injected unconditionally before consent',
       );
     } else {
+      assert.ok(!doc.includes('name="clarity-project-id"'), 'no Clarity meta tag when CLARITY_ID unset');
       assert.ok(!doc.includes('https://www.clarity.ms/tag/'), 'no Clarity tag injected when CLARITY_ID unset');
     }
   }
@@ -518,6 +523,7 @@ if (production) {
   for (const doc of deployedDocs) {
     assert.match(doc, /content="noindex, nofollow"/);
     assert.ok(!doc.includes('rel="canonical"'));
+    assert.ok(!doc.includes('name="clarity-project-id"'), 'no analytics in preview builds');
     assert.ok(!doc.includes('https://www.clarity.ms/tag/'), 'no analytics in preview builds');
   }
   for (const stub of legacyRedirects) {

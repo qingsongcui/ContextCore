@@ -36,7 +36,7 @@ export function mountSphere(region) {
     const box = region.getBoundingClientRect();
     w = box.width; h = box.height;
     if (!w || !h) return;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, w < 520 ? 1.5 : 2);
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
     canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
     radius = Math.min(w, h) * .286; cx = w / 2; cy = h / 2;
@@ -82,7 +82,9 @@ export function mountSphere(region) {
     rim.addColorStop(0, 'rgba(197, 214, 177, .30)'); rim.addColorStop(.5, 'rgba(151, 172, 128, .07)'); rim.addColorStop(1, 'rgba(197, 214, 177, .16)');
     ctx.strokeStyle = rim; ctx.lineWidth = .75; ctx.beginPath(); ctx.arc(cx, cy, radius * 1.02, 0, TAU); ctx.stroke();
     ctx.strokeStyle = 'rgba(180, 199, 158, .09)'; ctx.beginPath(); ctx.ellipse(cx, cy, radius * 1.09, radius * .32, -.34, 0, TAU); ctx.stroke();
-    const projected = lattice.map(p => point(p, yaw, pitch)).sort((a, b) => a[2] - b[2]);
+    const step = w < 520 ? 2 : 1;
+    const sample = step === 1 ? lattice : lattice.filter((_, i) => i % step === 0);
+    const projected = sample.map(p => point(p, yaw, pitch)).sort((a, b) => a[2] - b[2]);
     for (const [x, y, z] of projected) {
       const depth = (z + 1) / 2;
       const clear = Math.min(1, Math.max(0, (Math.hypot(x - cx, y - cy) / radius - .26) / .35));
@@ -99,6 +101,7 @@ export function mountSphere(region) {
   }
   function tick(now) {
     frame = 0;
+    if (last && now - last < 30) { schedule(); return; }
     const dt = Math.min(64, now - (last || now)); last = now; clock += dt;
     pointerX += (targetX - pointerX) * .045; pointerY += (targetY - pointerY) * .045;
     draw(); schedule();

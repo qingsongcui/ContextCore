@@ -452,6 +452,13 @@ html[lang="en"] .section-label {
 .start-links a {
   overflow-wrap: anywhere;
 }
+.hero-download-note,
+.closing-bottom p.start-download-note {
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: #b7c2aa;
+}
 
 /* Desktop anti-jump min-heights for Chinese/English switching */
 @media (min-width: 901px) {

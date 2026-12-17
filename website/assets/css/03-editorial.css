@@ -693,14 +693,22 @@ summary:focus-visible {
 }
 .workflow li > span {
   font-size: 11px;
-  color: #6e835b;
+  color: #465638;
 }
 .workflow h3 {
   margin-top: 20px;
 }
 .workflow p {
   font-size: 13px;
-  color: #5c704b;
+  color: #3d4d30;
+}
+.workflow-section .inline-link {
+  color: #2f4022;
+  text-decoration-color: rgba(47, 64, 34, 0.55);
+}
+.workflow-section .inline-link:hover {
+  color: #1c2614;
+  text-decoration-color: #1c2614;
 }
 .boundary-note {
   display: block;
@@ -717,18 +725,18 @@ summary:focus-visible {
   list-style: none;
   min-height: 58px;
   padding: 12px 0;
-  color: #536c40;
+  color: #3d4d30;
 }
 .boundary-note summary::-webkit-details-marker {
   display: none;
 }
 .boundary-note summary > span:first-child {
   font-size: 24px;
-  color: #698451;
+  color: #465638;
 }
 .boundary-note summary > span:nth-of-type(2) {
   font-size: 11px;
-  color: #6e835c;
+  color: #465638;
 }
 .boundary-note summary > b {
   margin-left: auto;
@@ -742,7 +750,7 @@ summary:focus-visible {
 .boundary-note > p {
   padding: 0 0 17px 36px;
   font-size: 12px;
-  color: #5d7448;
+  color: #3d4d30;
   max-width: 900px;
 }
 .development-badge {

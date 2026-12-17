@@ -968,13 +968,13 @@ h2 {
   color: #252c1e;
 }
 .workflow-section .section-label {
-  color: #687658;
+  color: #465638;
 }
 .workflow-section h2 {
   color: #20271b;
 }
 .workflow-section .section-heading > p {
-  color: #66705a;
+  color: #3d4d30;
 }
 .workflow {
   display: grid;
@@ -1002,7 +1002,7 @@ h2 {
 .boundary-note {
   gap: 20px;
   align-items: flex-start;
-  color: #657258;
+  color: #3d4d30;
 }
 .boundary-note > span {
   font-size: 21px;
