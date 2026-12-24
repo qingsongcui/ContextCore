@@ -42,7 +42,7 @@
     "prettier": "^3.0.0",
     "tailwindcss": "^3.4.19",
     "typescript": "^5.9.3",
-    "vite": "^7.3.7",
+    "vite": "^7.3.8",
     "vitest": "^4.1.12"
   },
   "overrides": {
@@ -50,12 +50,14 @@
     "react-dom": "^19.2.3",
     "js-yaml": "^4.3.2",
     "brace-expansion": "^1.1.21",
-    "postcss-selector-parser": "^7.1.7",
+    "postcss-selector-parser": "^7.2.1",
     "browserslist": "^4.29.4",
     "baseline-browser-mapping": "^2.11.32",
     "source-map-js": "^1.2.2",
     "nanoid": "^3.3.20",
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "parse5": "^8.1.1",
+    "semver": "^6.3.2"
   },
   "description": "ContextCore Frontend. Accessibility (ARIA compliant) support included."
 }
