@@ -1,0 +1,17 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "identifier": "https://senrelay.com",
+    "displayName": "Senrelay",
+    "documentationUrl": "https://senrelay.com/guide.html"
+  },
+  "entries": [
+    {
+      "url": "https://senrelay.com/.well-known/mcp-server-card.json",
+      "type": "application/mcp-server-card+json",
+      "identifier": "urn:air:senrelay.com:mcp:contextcore",
+      "displayName": "Senrelay (ContextCore)",
+      "description": "Local-first macOS working memory and cross-agent session relay MCP server for Claude Code, Codex, Cursor, Antigravity, Oh My Pi, and OpenCode."
+    }
+  ]
+}

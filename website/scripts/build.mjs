@@ -823,6 +823,7 @@ await cp(path.join(root, 'assets'), path.join(out, 'assets'), {
     !['social.png', 'social-original-v1.png'].includes(path.basename(source)),
 });
 await cp(path.join(root, 'assets', 'favicon.ico'), path.join(out, 'favicon.ico'));
+await cp(path.join(root, '.well-known'), path.join(out, '.well-known'), { recursive: true });
 await writeFile(path.join(out, 'assets', 'site.css'), await bundleCss());
 
 const rawI18n = await readFile(path.join(root, 'assets', 'i18n.js'), 'utf8');
