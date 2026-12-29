@@ -111,7 +111,7 @@ jobs:
 
   macos-smoke:
     name: macOS isolated HOME lifecycle and installed-wheel smoke
-    runs-on: xcode-27
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
         with:
