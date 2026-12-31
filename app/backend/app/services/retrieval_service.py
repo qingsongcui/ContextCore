@@ -1193,7 +1193,7 @@ def _bootstrap_insufficient_budget(
             "预算不足：当前任务的临时约束（执行安全底线）已无法在该预算内原样交付，因此未输出任何上下文。"
             f"请将 max_tokens 提高到至少 {required_tokens}（当前 {max_tokens}，上限 64000）重新调用 bootstrap_working_memory；在拿到完整上下文前，不要确认或执行任务。"
             if language == "zh" else
-            f"The budget cannot fit even the task's own temporary constraints — the execution safety floor ({required_tokens} required, {max_tokens} supplied, ceiling 64000). "
+            f"The budget is too small to fit even the task's own temporary constraints — the execution safety floor ({required_tokens} required, {max_tokens} supplied, ceiling 64000). "
             f"Call bootstrap_working_memory again with max_tokens of at least {required_tokens}. Wait for the complete context before confirming or executing the task."
         ),
         "estimated_tokens": 0,
