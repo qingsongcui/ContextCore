@@ -30,7 +30,7 @@ class ProtectedEntry(StrictRequest):
 class AssembleRequest(StrictRequest):
     query: str = Field(default="", max_length=8000)
     project_id: str | None = None
-    budget_tokens: int = Field(default=2000, ge=1, le=32000)
+    budget_tokens: int = Field(default=2000, ge=1, le=64000)
     context_epoch: str = Field(default="default", min_length=1, max_length=200)
     consumer_id: str | None = Field(default=None, min_length=1, max_length=200)
     protected: list[ProtectedEntry] = Field(default_factory=list, max_length=100)
@@ -44,7 +44,7 @@ class SettingsPatch(StrictRequest):
     semantic_enabled: bool | None = None
     relation_enabled: bool | None = None
     max_results: int | None = Field(default=None, ge=1, le=100)
-    context_budget_tokens: int | None = Field(default=None, ge=64, le=32000)
+    context_budget_tokens: int | None = Field(default=None, ge=64, le=64000)
 
 
 class RelationRequest(StrictRequest):

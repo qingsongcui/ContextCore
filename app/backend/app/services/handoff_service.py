@@ -2879,8 +2879,8 @@ def relay_conversation(
     """
     check_language(language)
     local = lambda zh, en: en if language == 'en' else zh
-    if type(max_tokens) is not int or not 1 <= max_tokens <= 32000:
-        raise HTTPException(status_code=422, detail="Context budget must be between 1 and 32000")
+    if type(max_tokens) is not int or not 1 <= max_tokens <= 64000:
+        raise HTTPException(status_code=422, detail="Context budget must be between 1 and 64000")
     target_agent = str(consumer or "").strip().lower()
     if target_agent not in ALLOWED_TARGET_AGENTS:
         raise HTTPException(status_code=422, detail="An explicit supported target Agent is required")
@@ -3532,8 +3532,8 @@ def relay_project(
     local = lambda zh, en: en if language == 'en' else zh
     if handoff_id is not None and (not isinstance(handoff_id, str) or not handoff_id.strip()):
         raise HTTPException(422, 'handoff_id must be a nonempty string')
-    if type(max_tokens) is not int or not 1 <= max_tokens <= 32000:
-        raise HTTPException(status_code=422, detail="Context budget must be between 1 and 32000")
+    if type(max_tokens) is not int or not 1 <= max_tokens <= 64000:
+        raise HTTPException(status_code=422, detail="Context budget must be between 1 and 64000")
     mode_raw = str(context_mode or "compressed").strip().lower()
     if mode_raw not in ("compressed", "short", "summary", "full", "complete", "raw", "压缩", "压缩上下文", "完整", "完整上下文"):
         raise HTTPException(status_code=422, detail="context_mode must be 'compressed' or 'full'")

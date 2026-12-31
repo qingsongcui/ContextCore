@@ -35,6 +35,7 @@ Success is assessed in order: successful handoff, correct memory, time saved (D0
 - Accept manual text and MD/TXT/JSON/PDF/Word imports, not a crawler or OCR service (D017). Web search defaults to the current project with an all-project switch; Agent retrieval remains globally shared (D021).
 - Support project rename, directory changes, merge, split and searchable archive (D022); complete memory detail/provenance/links and keyword/combined filters (D023); batch delete, retag and deliberate item merge (D031).
 - Ambiguous conflicts appear in both Agent dialogue and the web pending list, with synchronized resolution (D033). Mutation audits cover writes, changes, deletes and configuration, not a large read log (D039).
+- Long-term memory is dynamic (owner decision 2027-01-01, see [dynamic memory design](dynamic-memory-design.md)): each memory carries a strength that decays with time since its last deliberate use or update and is reinforced by citations; memories that fall asleep leave automatic injection but remain searchable and are never automatically deleted (D010/D032 unchanged); pinned memories are immune to dormancy exclusion; bootstrap injection fills the budget greedily whole-or-omitted with disclosure instead of the former all-or-nothing refusal, while task `temp_constraints` remain the irreducible protected floor.
 
 ## 4. Hosts, compute and security
 

@@ -54,7 +54,7 @@ def test_long_document_cannot_bypass_budget(mode):
         authenticated_agent.reset(token)
 
 
-@pytest.mark.parametrize("budget", [0, -1, True, "4000", 32001])
+@pytest.mark.parametrize("budget", [0, -1, True, "4000", 64001])
 def test_relay_rejects_invalid_budget_instead_of_clamping(budget):
     with pytest.raises(HTTPException) as exc:
         handoff_service.relay_project(consumer="omp", max_tokens=budget, sync_first=False)

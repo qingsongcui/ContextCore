@@ -2,6 +2,17 @@
 
 All notable changes to ContextCore will be documented in this file.
 
+## [Unreleased]
+
+### Dynamic memory: human-like strength, forgetting and graceful injection (owner decision 2027-01-01)
+
+- Long-term memories now carry a strength that decays with time since their last deliberate use or update, and is reinforced by citations (spacing effect). Design: `docs/dynamic-memory-design.md`.
+- Forgetting is dormancy, never deletion: memories below the activity threshold leave automatic injection but stay fully searchable, citation wakes them, and an explicit audited sweep (`memory_dynamics.sweep_memory_lifecycle`) can retire deep-dormant entries to `historical` with version snapshots. Pinned memories are immune to dormancy exclusion and archival.
+- `bootstrap_working_memory` no longer refuses all memory when content exceeds budget. Task `temp_constraints` remain the irreducible protected floor; long-term constraints now fill the budget greedily — pinned and user-explicit entries last to go, weakest value density first — each memory whole-or-omitted with disclosed counts and ids, never truncated. `insufficient_budget` remains only when even the task floor cannot fit.
+- Strength and lifecycle state are exposed on bootstrap entries and search hits; dormant omissions are disclosed in the payload and feedback summary.
+- The serialized-budget ceiling rises from 32,000 to 64,000 (still the conservative UTF-8 byte upper bound) across bootstrap, assemble and relay budgets.
+- Production incidence fixed: every active project exceeded the default 12,000 budget through accumulated constraints alone, and the largest project exceeded even the 32,000 ceiling, so bootstrap returned no memory at all.
+
 ## [1.0.0-beta.8] - 2026-12-06
 
 - Add a Claude Code plugin (`/plugin marketplace add qingsongcui/ContextCore`, then `/plugin install senrelay@senrelay`). It supplies the Senrelay MCP tools, the `/senrelay:contextcore` relay skill, and the lifecycle hooks, and reads the app's local credential at connect time instead of storing it in Claude Code settings.

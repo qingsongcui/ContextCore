@@ -70,8 +70,9 @@ def _fallback_bootstrap_working_memory(
     It only changes *how* the sources are gathered (Wave 2A services instead of the
     retrieval service assembly). Projection is lossless, the execution gate and
     task selection come from `retrieval_service`, and the payload goes through
-    `retrieval_service.bound_bootstrap_payload`, so safety rules either arrive
-    whole or the call is refused with `insufficient_budget`.
+    `retrieval_service.bound_bootstrap_payload`, so every memory rule either
+    arrives whole or is omitted weakest-first with disclosure; only the
+    irreducible task floor can still trigger `insufficient_budget`.
     """
     from app.services import retrieval_service
 
@@ -111,6 +112,8 @@ def _fallback_bootstrap_working_memory(
             "applicability": applicability,
             "applicability_warning": _build_applicability_warning(applicability, language),
             "evidence_id": retrieval_service.evidence_id(item["id"], version),
+            "updated_at": item.get("updated_at"),
+            "created_at": item.get("created_at"),
         }
 
     # 1. Applicable constraints (project + global active decisions & preferences)
@@ -249,11 +252,15 @@ def _fallback_bootstrap_working_memory(
         "budget_tokens": max_tokens,
         "estimated_tokens": 0,
         "omitted_constraints_count": 0,
+        "omitted_constraint_ids": [],
         "omitted_lessons_count": 0,
         "omitted_active_tasks_count": 0,
         "omitted_conflicts_count": 0,
+        "dormant_constraints_count": 0,
+        "dormant_lessons_count": 0,
         "tasks_truncated": False,
     }
+    retrieval_service.apply_memory_dynamics(payload)
     fitted = retrieval_service.bound_bootstrap_payload(payload, max_tokens, language=language)
     if fitted.get("status") != "ready":
         # Nothing was delivered, so no memory may be reported as provided.
@@ -335,8 +342,8 @@ def bootstrap_working_memory(
     state and temporary constraints. An explicit task_id takes precedence. Unconfirmed
     handoffs still require confirmation. Use language for generated notices and labels.
     """
-    if type(max_tokens) is not int or not 1 <= max_tokens <= 32000:
-        raise ValueError("max_tokens must be between 1 and 32000")
+    if type(max_tokens) is not int or not 1 <= max_tokens <= 64000:
+        raise ValueError("max_tokens must be between 1 and 64000")
     _observe("memory_read", "bootstrap_working_memory")
     consumer = authenticated_agent.get() or "mcp"
     from app.services import retrieval_service

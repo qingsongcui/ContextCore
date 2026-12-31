@@ -285,8 +285,8 @@ def update_settings(changes: dict) -> dict:
             raise HTTPException(422, f"{key} must be boolean")
         if key == "max_results" and (type(value) is not int or not 1 <= value <= 100):
             raise HTTPException(422, "max_results must be between 1 and 100")
-        if key == "context_budget_tokens" and (type(value) is not int or not 64 <= value <= 32000):
-            raise HTTPException(422, "context_budget_tokens must be between 64 and 32000")
+        if key == "context_budget_tokens" and (type(value) is not int or not 64 <= value <= 64000):
+            raise HTTPException(422, "context_budget_tokens must be between 64 and 64000")
         values[key] = value
     with db() as conn:
         set_app_setting("retrieval_settings", values, conn)
@@ -462,6 +462,42 @@ def search(query: str = "", project_id: str | None = None, limit: int | None = N
     result = _search(query, project_id, limit, mode, embedder=embedder, language=language)
     for item in result["items"]:
         item["sources"] = localized_sources(item["sources"], language)
+    # Dynamic-memory transparency: every hit carries its strength/lifecycle
+    # state so agents and the workbench can see a memory fading and reinforce
+    # it deliberately. Dormant memories stay searchable — forgetting is never
+    # deletion — they are only excluded from automatic injection.
+    hits = [item for item in result.get("items") or [] if isinstance(item, dict)]
+    if hits:
+        from app.services.memory_dynamics import compute_strength_batch
+
+        with db() as conn:
+            # Column-limited on purpose: strength needs only timestamps and
+            # authority — pulling every memory body here would break the warm
+            # search budget (at most one full-body read per result).
+            full_rows = {
+                row["id"]: dict(row)
+                for row in conn.execute(
+                    f"SELECT id, origin_authority, updated_at, created_at FROM contents WHERE id IN ({','.join('?' for _ in hits)})",
+                    tuple(item["id"] for item in hits),
+                ).fetchall()
+            } if hits else {}
+            basis = []
+            for item in hits:
+                row = full_rows.get(item["id"]) or {}
+                basis.append({
+                    "id": item["id"],
+                    "category": item.get("category"),
+                    "pinned": item.get("pinned"),
+                    "origin_authority": row.get("origin_authority"),
+                    "updated_at": row.get("updated_at"),
+                    "created_at": row.get("created_at"),
+                })
+            strengths = compute_strength_batch(basis, conn=conn)
+        for item in hits:
+            dyn = strengths.get(str(item.get("id") or ""))
+            if dyn:
+                item["memory_strength"] = dyn["strength"]
+                item["memory_state"] = dyn["state"]
     return result
 
 
@@ -502,8 +538,8 @@ def bound_context_response(payload: dict, budget: int, language: str = 'en') -> 
     framing and the host's other context remain unknown. Failure diagnostics
     carry no source text and are not an executable context fragment.
     """
-    if type(budget) is not int or not 1 <= budget <= 32000:
-        raise HTTPException(422, "Context budget must be between 1 and 32000")
+    if type(budget) is not int or not 1 <= budget <= 64000:
+        raise HTTPException(422, "Context budget must be between 1 and 64000")
     check_language(language)
     result = dict(payload)
     result.update(budget_tokens=budget, budget_scope="serialized_application_payload",
@@ -528,9 +564,9 @@ def bound_context_response(payload: dict, budget: int, language: str = 'en') -> 
         "host_context_usage": "unknown", "coverage": "none",
         "continuation": {"status": "insufficient_budget", "must_not_execute": True,
                          "handoff_id": continuation.get("handoff_id"), "resume_from": None},
-        "message": ("未输出上下文。请提高预算（最高 32000）或明确缩小来源范围；不要确认，也不要执行。"
+        "message": ("未输出上下文。请提高预算（最高 64000）或明确缩小来源范围；不要确认，也不要执行。"
                     if language == 'zh' else
-                    "No context emitted. Increase the budget (maximum 32000) or explicitly select a smaller source scope; do not confirm or execute."),
+                    "No context emitted. Increase the budget (maximum 64000) or explicitly select a smaller source scope; do not confirm or execute."),
     }
 
 
@@ -617,8 +653,8 @@ def assemble_context(query: str = "", project_id: str | None = None, budget_toke
     check_language(language)
     budget = budget_tokens if budget_tokens is not None else max_tokens
     budget = get_settings()["context_budget_tokens"] if budget is None else budget
-    if type(budget) is not int or not 1 <= budget <= 32000:
-        raise HTTPException(422, "Context budget must be between 1 and 32000")
+    if type(budget) is not int or not 1 <= budget <= 64000:
+        raise HTTPException(422, "Context budget must be between 1 and 64000")
     effective_epoch = "default" if context_epoch is None or context_epoch == "" else context_epoch
     if not isinstance(effective_epoch, str) or not effective_epoch.strip() or len(effective_epoch) > 200:
         raise HTTPException(422, "Context epoch and consumer identity are required")
@@ -925,6 +961,12 @@ def _bootstrap_feedback(payload: dict[str, Any], *, language: str) -> str:
     if payload.get("tasks_truncated") or any(counters):
         parts.append("部分描述性细节已按预算省略（见 omitted_* 计数）" if zh
                      else "The budget omitted some descriptive details. See the omission counts.")
+    dormant = int(payload.get("dormant_constraints_count") or 0) + int(payload.get("dormant_lessons_count") or 0)
+    if dormant:
+        parts.append(
+            f"{dormant} 条长期记忆已沉睡（久未使用，未注入；可用 search_memory 显式检索，被引用后会苏醒）" if zh
+            else f"{dormant} long-term memories are dormant from disuse (not injected; search_memory can still find them and citation wakes them)"
+        )
     return ("。 " if zh else ". ").join(part.rstrip(".") for part in parts)
 
 
@@ -1049,12 +1091,50 @@ def _strip_bootstrap_task_descriptive(work: dict[str, Any], *, selected: bool) -
     return changed
 
 
+def _omit_weakest_bootstrap_constraint(work: dict[str, Any]) -> bool:
+    """Drop the single weakest long-term constraint whole, never truncated.
+
+    Dynamic-memory contract (docs/dynamic-memory-design.md): a memory either
+    ships intact or is omitted with disclosure — a half-delivered rule can hide
+    its operative last sentence, which is why content is never cut. The *set*
+    of constraints is degradable: omission order is pinned last, then
+    user-explicit corrections, then ascending memory strength, so the entries
+    most likely to matter survive longest. Omission is disclosed through
+    `omitted_constraints_count` and the strongest handful of omitted ids.
+    """
+    constraints = work.get("applicable_constraints") or []
+    if not constraints:
+        return False
+
+    def _priority(item: dict[str, Any]) -> tuple:
+        pinned = 1 if item.get("pinned") else 0
+        user_explicit = 1 if str(item.get("origin_authority") or "") == "user_explicit" else 0
+        strength = float(item.get("memory_strength") or 0.5)
+        # Value density within a tier (strength per byte): the pinned /
+        # user-explicit tiers already protect critical rules, so among ordinary
+        # memories a giant stale entry must go before a small fresh one —
+        # dropping it frees the most budget per unit of value lost.
+        size = len(str(item.get("title") or "")) + len(str(item.get("content") or ""))
+        density = strength / max(1, size)
+        return (pinned, user_explicit, density, str(item.get("id") or ""))
+
+    weakest = min(constraints, key=_priority)
+    constraints.remove(weakest)
+    work["omitted_constraints_count"] = int(work.get("omitted_constraints_count") or 0) + 1
+    omitted_ids = work.setdefault("omitted_constraint_ids", [])
+    if isinstance(omitted_ids, list) and len(omitted_ids) < 5 and weakest.get("id"):
+        omitted_ids.append(weakest["id"])
+    return True
+
+
 def _bootstrap_reducers(work: dict[str, Any]) -> list[Callable[[], bool]]:
     """Budget reducers in ascending order of information loss.
 
-    Descriptive lessons/state are trimmed and dropped first. Applicable safety
-    rules (whole `content`) and every `temp_constraints` entry are never reduced,
-    so a payload that still does not fit is refused, not delivered incomplete.
+    Descriptive lessons/state are trimmed and dropped first. Every
+    `temp_constraints` entry is never reduced: it is execution safety material.
+    Long-term constraints are also untouched here — when the reducers are
+    exhausted the fitting loop omits them weakest-first, whole and disclosed,
+    instead of refusing the entire payload (see `_omit_weakest_bootstrap_constraint`).
     """
     return [
         lambda: _trim_bootstrap_lessons(work, 360),
@@ -1104,15 +1184,16 @@ def _bootstrap_insufficient_budget(
         "host_context_usage": "unknown",
         "coverage": "none",
         "omitted_constraints_count": 0,
+        "omitted_constraint_ids": [],
         "omitted_lessons_count": 0,
         "omitted_active_tasks_count": 0,
         "omitted_conflicts_count": 0,
         "tasks_truncated": False,
         "message": (
-            "预算不足：完整的安全规则与临时约束无法在该预算内原样交付，因此未输出任何上下文。"
-            f"请立即将 max_tokens 提高到至少 {required_tokens}（当前 {max_tokens}）重新调用 bootstrap_working_memory；在拿到完整上下文前，不要确认或执行任务。"
+            "预算不足：当前任务的临时约束（执行安全底线）已无法在该预算内原样交付，因此未输出任何上下文。"
+            f"请将 max_tokens 提高到至少 {required_tokens}（当前 {max_tokens}，上限 64000）重新调用 bootstrap_working_memory；在拿到完整上下文前，不要确认或执行任务。"
             if language == "zh" else
-            f"The budget is too small to return all safety rules and temporary constraints intact ({required_tokens} required, {max_tokens} supplied). "
+            f"The budget cannot fit even the task's own temporary constraints — the execution safety floor ({required_tokens} required, {max_tokens} supplied, ceiling 64000). "
             f"Call bootstrap_working_memory again with max_tokens of at least {required_tokens}. Wait for the complete context before confirming or executing the task."
         ),
         "estimated_tokens": 0,
@@ -1124,14 +1205,16 @@ def _bootstrap_insufficient_budget(
 def bound_bootstrap_payload(payload: dict[str, Any], max_tokens: int, *, language: str = "zh") -> dict[str, Any]:
     """Fit the serialized bootstrap payload inside `max_tokens` without safety loss.
 
-    Invariants:
-    * Applicable safety rules (whole `content`) and every task's `temp_constraints`
-      are protected: never truncated, capped, or dropped.
-    * Descriptive task state, lessons and conflicts are reduced first, with
-      `tasks_truncated` / `omitted_*` counters reporting each loss.
-    * When even the fully compacted protected content cannot fit, the caller gets
-      an explicit `insufficient_budget` refusal with exact `required_tokens`
-      instead of an oversized or silently shortened `ready` fragment.
+    Dynamic-memory contract (docs/dynamic-memory-design.md):
+    * Every task's `temp_constraints` is the protected floor: never truncated,
+      capped, or dropped — it is execution safety material for in-flight work.
+    * Long-term memory rules are never truncated either: each memory ships whole
+      or is omitted weakest-first (pinned and user-explicit entries last), with
+      disclosure through `omitted_constraints_count`/`omitted_constraint_ids`.
+    * Descriptive task state, lessons and conflicts are reduced before any
+      memory is omitted, with `tasks_truncated` / `omitted_*` counters.
+    * `insufficient_budget` remains only when even the task floor cannot fit —
+      the caller gets exact `required_tokens` instead of a fragment.
     """
     check_language(language)
     work: dict[str, Any] = {
@@ -1177,22 +1260,106 @@ def bound_bootstrap_payload(payload: dict[str, Any], max_tokens: int, *, languag
         work["estimated_tokens"] = _cost(work)
         return work
 
-    # Exact floor: the smallest budget reachable by the same reducers, measured
-    # on a copy so counters, feedback and the echoed budget digits are included.
-    probe = copy.deepcopy(work)
-    required = _min_budget(probe)
-    for reduce_step in _bootstrap_reducers(probe):
-        while reduce_step():
-            required = min(required, _min_budget(probe))
-    if required > max_tokens:
-        return _bootstrap_insufficient_budget(work, max_tokens=max_tokens, required_tokens=required, language=language)
+    def _floor_state() -> dict[str, Any]:
+        """The irreducible protected floor: shell + task identity/execution mode
+        and every temp_constraints entry, with all long-term memory, lessons,
+        conflicts and descriptive task fields removed. This is the only part of
+        the payload whose loss is a genuine execution-safety failure, so it is
+        the sole remaining refusal condition."""
+        floor = copy.deepcopy(work)
+        floor["applicable_constraints"] = []
+        floor["relevant_lessons"] = []
+        floor["pending_conflicts"] = []
+        for task in [*(floor.get("active_tasks") or []), *([floor["selected_task"]] if isinstance(floor.get("selected_task"), dict) else [])]:
+            if isinstance(task, dict):
+                for key in BOOTSTRAP_TASK_DESCRIPTIVE_KEYS:
+                    task.pop(key, None)
+        return floor
+
+    # Phase 1: trim descriptive verbosity and drop lessons/conflicts exactly as
+    # before — noise goes first, per-item memory content is never cut.
     if _cost(work) <= max_tokens:
         return _finalize()
     for reduce_step in _bootstrap_reducers(work):
         while reduce_step():
             if _cost(work) <= max_tokens:
                 return _finalize()
-    return _finalize()
+
+    # Phase 2: omit whole long-term constraints weakest-first (dynamic memory
+    # graceful degradation) instead of refusing the entire payload. Pinned and
+    # user-explicit entries are the last to go; every omission is disclosed.
+    while _cost(work) > max_tokens and _omit_weakest_bootstrap_constraint(work):
+        pass
+    if _cost(work) <= max_tokens:
+        return _finalize()
+
+    # Phase 3: the remainder is the protected floor (or less). Refuse only when
+    # even task identities plus their temp_constraints cannot fit — practically
+    # unreachable, and the exact requirement is reported for diagnosis.
+    floor = _floor_state()
+    required = _min_budget(floor)
+    if _cost(floor) <= max_tokens and not work.get("applicable_constraints"):
+        # Everything omittable was already omitted; the floor itself fits but
+        # the transition above could not reach it because constraints were the
+        # only remaining reducible content. Deliver the floor rather than nothing.
+        floor["omitted_constraints_count"] = work.get("omitted_constraints_count", 0)
+        floor["omitted_constraint_ids"] = work.get("omitted_constraint_ids", [])
+        floor["omitted_lessons_count"] = work.get("omitted_lessons_count", 0)
+        floor["omitted_conflicts_count"] = work.get("omitted_conflicts_count", 0)
+        floor["omitted_active_tasks_count"] = work.get("omitted_active_tasks_count", 0)
+        floor["tasks_truncated"] = True
+        floor["dormant_constraints_count"] = work.get("dormant_constraints_count", 0)
+        floor["dormant_lessons_count"] = work.get("dormant_lessons_count", 0)
+        work = floor
+        return _finalize()
+    return _bootstrap_insufficient_budget(work, max_tokens=max_tokens, required_tokens=required, language=language)
+
+
+def apply_memory_dynamics(
+    payload: dict[str, Any],
+    *,
+    conn: sqlite3.Connection | None = None,
+) -> dict[str, Any]:
+    """Annotate strength and exclude dormant long-term memories in place.
+
+    Dynamic-memory contract (docs/dynamic-memory-design.md): every constraint
+    and lesson carries `memory_strength`/`memory_state`; dormant entries sleep
+    unless pinned and are disclosed via `dormant_*` counters. Nothing is
+    deleted or mutated in the database — this only shapes the injection view.
+    """
+    from app.services.memory_dynamics import compute_strength_batch, injection_eligible
+
+    constraints = [item for item in payload.get("applicable_constraints") or [] if isinstance(item, dict)]
+    lessons = [item for item in payload.get("relevant_lessons") or [] if isinstance(item, dict)]
+    strengths = compute_strength_batch([*constraints, *lessons], conn=conn)
+
+    def _split(entries: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], int]:
+        kept: list[dict[str, Any]] = []
+        dormant = 0
+        for item in entries:
+            dyn = strengths.get(str(item.get("id") or ""))
+            if dyn:
+                item["memory_strength"] = dyn["strength"]
+                item["memory_state"] = dyn["state"]
+                if not injection_eligible(item, dyn):
+                    dormant += 1
+                    continue
+            kept.append(item)
+        return kept, dormant
+
+    kept_constraints, dormant_constraints = _split(constraints)
+    kept_lessons, dormant_lessons = _split(lessons)
+    # The clock fields did their work in the strength computation; the derived
+    # strength/state annotations carry the signal forward, so the raw
+    # timestamps are stripped instead of costing injection bytes on every entry.
+    for item in [*kept_constraints, *kept_lessons]:
+        item.pop("updated_at", None)
+        item.pop("created_at", None)
+    payload["applicable_constraints"] = kept_constraints
+    payload["relevant_lessons"] = kept_lessons
+    payload["dormant_constraints_count"] = dormant_constraints
+    payload["dormant_lessons_count"] = dormant_lessons
+    return payload
 
 
 def bootstrap_working_memory(
@@ -1209,8 +1376,8 @@ def bootstrap_working_memory(
 ) -> dict[str, Any]:
     """Assemble minimal, project-isolated startup working memory without raw chat dumps."""
     check_language(language)
-    if type(max_tokens) is not int or not 1 <= max_tokens <= 32000:
-        raise HTTPException(422, "max_tokens must be between 1 and 32000")
+    if type(max_tokens) is not int or not 1 <= max_tokens <= 64000:
+        raise HTTPException(422, "max_tokens must be between 1 and 64000")
     if len(query or "") > 8000:
         raise HTTPException(422, "Query is too long")
 
@@ -1322,6 +1489,8 @@ def bootstrap_working_memory(
                     "applicability": app_dict,
                     "applicability_warning": app_warn,
                     "evidence_id": evidence_id(item["id"], item["version"]),
+                    "updated_at": item.get("updated_at"),
+                    "created_at": item.get("created_at"),
                 }
             )
 
@@ -1468,6 +1637,8 @@ def bootstrap_working_memory(
                         "applicability": app_dict,
                         "applicability_warning": app_warn,
                         "evidence_id": evidence_id(item["id"], item["version"]),
+                        "updated_at": item.get("updated_at"),
+                        "created_at": item.get("created_at"),
                     },
                 )
             )
@@ -1503,8 +1674,10 @@ def bootstrap_working_memory(
         # 6. Budget fitting within max_tokens. The meter covers the WHOLE
         # serialized payload (constraints, tasks, conflicts, lessons, shell);
         # counting only the rendered summary let verbose tasks overshoot badly.
-        # `bound_bootstrap_payload` owns compaction and derives the summary, so
-        # safety rules survive or the call is refused with `insufficient_budget`.
+        # Dynamic memory: strength/dormancy shape the injection view first
+        # (`apply_memory_dynamics`), then `bound_bootstrap_payload` fills the
+        # budget greedily — task temp_constraints are never cut, long-term
+        # memories ship whole or are omitted weakest-first with disclosure.
         base_shell: dict[str, Any] = {
             "ok": True,
             "status": "ready",
@@ -1534,11 +1707,15 @@ def bootstrap_working_memory(
             "budget_tokens": max_tokens,
             "estimated_tokens": 0,
             "omitted_constraints_count": 0,
+            "omitted_constraint_ids": [],
             "omitted_lessons_count": 0,
             "omitted_active_tasks_count": 0,
             "omitted_conflicts_count": 0,
+            "dormant_constraints_count": 0,
+            "dormant_lessons_count": 0,
             "tasks_truncated": False,
         }
+        apply_memory_dynamics(base_shell, conn=conn)
         base_shell = bound_bootstrap_payload(base_shell, max_tokens, language=language)
         if base_shell.get("status") != "ready":
             # A refused payload delivers no memory text, so it records no receipt.

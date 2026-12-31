@@ -1,9 +1,17 @@
-"""Protected bootstrap budget: safety rules and temp_constraints are never cut.
+"""Protected bootstrap budget: temp_constraints are never cut; long-term
+memories degrade gracefully, whole-or-omitted, never truncated.
 
 Synthetic data only. The confirmable bug was an approved task with 10
 `temp_constraints` (the last one a real restriction) returning only three of
 them with `status=ready` / `must_not_execute=false` at `max_tokens=3200`, and a
 rule's last sentence disappearing into an ellipsis.
+
+Dynamic-memory contract (docs/dynamic-memory-design.md, owner decision
+2027-01-01): the *set* of long-term constraints is filled greedily within
+budget — pinned and user-explicit entries last to go, weakest value density
+first — with every omission disclosed. A memory either ships intact or is
+omitted whole; content is never cut. Refusal (`insufficient_budget`) remains
+only for the irreducible floor: task identities plus their temp_constraints.
 
 Every assertion reads the actual returned serialization and the real
 `saved -> provided` receipts, not an internal estimate.
@@ -87,7 +95,7 @@ def test_long_user_restriction_as_last_constraint_is_delivered_whole(boot_env):
     assert "..." not in "".join(res["selected_task"]["temp_constraints"])
 
 
-def test_rule_last_sentence_survives_and_short_budget_refuses_exactly(boot_env):
+def test_rule_last_sentence_survives_and_small_budget_omits_whole_with_disclosure(boot_env):
     project_id = boot_env["project"]["id"]
     body = ("这段是历史背景与决策过程，不属于安全规则的最后一句。" * 40) + "最后一条：Never rewrite native agent settings."
     rule = content_service.create_content(
@@ -99,7 +107,7 @@ def test_rule_last_sentence_survives_and_short_budget_refuses_exactly(boot_env):
     )
 
     ready = retrieval_service.bootstrap_working_memory(
-        project_id=project_id, consumer_id="codex", max_tokens=32000
+        project_id=project_id, consumer_id="codex", max_tokens=64000
     )
     assert ready["status"] == "ready"
     delivered = next(item for item in ready["applicable_constraints"] if item["id"] == rule["id"])
@@ -107,34 +115,33 @@ def test_rule_last_sentence_survives_and_short_budget_refuses_exactly(boot_env):
     assert delivered["content"].endswith("Never rewrite native agent settings.")
     assert _provided_count(rule["id"]) == 1
 
-    refused = retrieval_service.bootstrap_working_memory(
-        project_id=project_id, consumer_id="codex", max_tokens=600
+    # Graceful degradation: a budget that fits the shell but not the big rule
+    # omits the rule whole, discloses the omission, and still serves memory.
+    degraded = retrieval_service.bootstrap_working_memory(
+        project_id=project_id, consumer_id="codex", max_tokens=2000
     )
-    refused_encoded = _encoded(refused)
-    assert refused["status"] == "insufficient_budget"
-    assert refused["ok"] is False
-    assert refused["must_not_execute"] is True
-    assert refused["applicable_constraints"] == []
-    assert refused["active_tasks"] == []
-    assert refused["selected_task"] is None
-    assert refused["budget_tokens"] == 600
-    assert refused["required_tokens"] > 600
-    assert refused["shortfall_tokens"] == refused["required_tokens"] - 600
-    assert refused["estimated_tokens"] == len(refused_encoded.encode("utf-8"))
-    assert "Never rewrite" not in refused_encoded
-    assert "历史背景与决策过程" not in refused_encoded
-    # A refusal emits no source text, so it must not claim a new delivery receipt.
+    degraded_encoded = _encoded(degraded)
+    assert degraded["status"] == "ready", degraded_encoded
+    assert degraded["estimated_tokens"] == len(degraded_encoded.encode("utf-8"))
+    assert degraded["estimated_tokens"] <= 2000
+    assert degraded["applicable_constraints"] == []
+    assert degraded["omitted_constraints_count"] == 1
+    assert degraded["omitted_constraint_ids"] == [rule["id"]]
+    # Whole-or-nothing per item: no truncated fragment of the rule may leak.
+    assert "Never rewrite" not in degraded_encoded
+    assert "历史背景与决策过程" not in degraded_encoded
+    # An omitted memory was not delivered, so it claims no new delivery receipt.
     assert _provided_count(rule["id"]) == 1
 
-    exact = retrieval_service.bootstrap_working_memory(
-        project_id=project_id, consumer_id="codex", max_tokens=refused["required_tokens"]
+    # Raising the budget back delivers the whole rule again.
+    roomy = retrieval_service.bootstrap_working_memory(
+        project_id=project_id, consumer_id="codex", max_tokens=64000
     )
-    assert exact["status"] == "ready"
-    assert exact["estimated_tokens"] <= refused["required_tokens"]
-    assert next(item for item in exact["applicable_constraints"] if item["id"] == rule["id"])["content"] == body
+    assert roomy["status"] == "ready"
+    assert next(item for item in roomy["applicable_constraints"] if item["id"] == rule["id"])["content"] == body
 
 
-def test_many_conflicts_small_budget_refuses_instead_of_cutting_the_rule(boot_env):
+def test_many_conflicts_small_budget_degrades_without_cutting_the_rule(boot_env):
     project_id = boot_env["project"]["id"]
     body = "PROTECTED_RULE_MARKER " + ("规则必须完整交付，不允许省略任何一句。" * 90)
     rule = content_service.create_content(
@@ -154,19 +161,26 @@ def test_many_conflicts_small_budget_refuses_instead_of_cutting_the_rule(boot_en
         )
         conflict_ids.append(conflict["id"])
 
-    refused = retrieval_service.bootstrap_working_memory(
-        project_id=project_id, consumer_id="codex", max_tokens=1500
+    degraded = retrieval_service.bootstrap_working_memory(
+        project_id=project_id, consumer_id="codex", max_tokens=2000
     )
-    refused_encoded = _encoded(refused)
-    assert refused["status"] == "insufficient_budget"
-    assert refused["must_not_execute"] is True
-    assert refused["required_tokens"] > 1500
-    assert refused["pending_conflicts"] == []
-    assert "PROTECTED_RULE_MARKER" not in refused_encoded
-    assert _provided_count(rule["id"]) == 0
+    degraded_encoded = _encoded(degraded)
+    # No more all-or-nothing refusal: conflicts and the big rule drop with
+    # disclosure while the payload stays within budget and ready.
+    assert degraded["status"] == "ready", degraded_encoded
+    assert degraded["estimated_tokens"] <= 2000
+    assert degraded["omitted_conflicts_count"] == 12
+    if degraded["applicable_constraints"]:
+        delivered = next(item for item in degraded["applicable_constraints"] if item["id"] == rule["id"])
+        assert delivered["content"] == body
+    else:
+        assert degraded["omitted_constraints_count"] == 1
+        assert "PROTECTED_RULE_MARKER" not in degraded_encoded
+    # The rule is never delivered partially, whatever the budget outcome.
+    assert "规则必须完整交付，不允许省略任何一句。规则" not in degraded_encoded or body in degraded_encoded
 
     roomy = retrieval_service.bootstrap_working_memory(
-        project_id=project_id, consumer_id="codex", max_tokens=32000
+        project_id=project_id, consumer_id="codex", max_tokens=64000
     )
     assert roomy["status"] == "ready"
     delivered = next(item for item in roomy["applicable_constraints"] if item["id"] == rule["id"])

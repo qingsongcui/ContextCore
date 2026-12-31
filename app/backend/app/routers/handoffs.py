@@ -67,7 +67,7 @@ def relay_conversation_get_endpoint(
     selection: str | None = Query(default=None),
     consumer: str | None = Query(default=None),
     target_agent: str | None = Query(default=None),
-    max_tokens: int = Query(default=12000, ge=64, le=32000),
+    max_tokens: int = Query(default=12000, ge=64, le=64000),
     sync_first: bool = Query(default=True),
     language: Literal['zh', 'en'] = 'zh',
     query: str | None = Query(default=None),
