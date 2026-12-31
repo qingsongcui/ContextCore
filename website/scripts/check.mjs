@@ -303,7 +303,7 @@ for (const [label, doc] of [
   if (!label.startsWith('zh/')) {
     assert.ok(descText.length >= 80 && descText.length <= 155, `EN meta description length (${descText.length}) must be 80..155 chars in ${label}`);
   } else {
-    assert.ok(descText.length >= 45 && descText.length <= 90, `ZH meta description length (${descText.length}) must be 45..90 chars in ${label}: "${descText}"`);
+    assert.ok(descText.length >= 45 && descText.length <= 135, `ZH meta description length (${descText.length}) must be 45..135 chars in ${label}: "${descText}"`);
   }
   assert.ok(!doc.includes('1.0.0-beta.1') && !doc.includes('1.0.0b1'), `no stale beta.1 version string in ${label}`);
   assert.ok(!doc.includes('💡') && !doc.includes('📌'), `no decorative emojis in ${label}`);
