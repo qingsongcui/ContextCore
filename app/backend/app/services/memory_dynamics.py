@@ -20,9 +20,13 @@ Reinforcement inputs, in order of deliberateness:
 from __future__ import annotations
 
 import sqlite3
+from contextlib import contextmanager
 from datetime import datetime, timezone
-from typing import Any
+from pathlib import Path
+from typing import Any, Iterator
+from urllib.parse import quote
 
+from app.config import settings
 from app.database import db
 
 CATEGORY_IMPORTANCE = {
@@ -212,10 +216,39 @@ def annotate_with_strength(
     return annotated
 
 
+def _connect_readonly(db_path: Path) -> sqlite3.Connection:
+    """Open an existing SQLite database in pure read-only mode (no WAL/migration writes)."""
+    path = Path(db_path).expanduser().absolute()
+    uri = f"file:{quote(path.as_posix(), safe='/')}?mode=ro"
+    conn = sqlite3.connect(uri, uri=True, timeout=10)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA query_only = ON")
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+
+@contextmanager
+def _sweep_connection(*, dry_run: bool) -> Iterator[sqlite3.Connection]:
+    """Read-only snapshot for previews; audited write transaction only for real runs."""
+    if dry_run:
+        conn = _connect_readonly(settings.db_path)
+        try:
+            conn.execute("BEGIN")
+            yield conn
+        finally:
+            conn.rollback()
+            conn.close()
+    else:
+        with db() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            yield conn
+
+
 def sweep_memory_lifecycle(
     project_id: str | None = None,
     *,
-    apply: bool = False,
+    dry_run: bool = True,
+    apply: bool | None = None,
     now: datetime | None = None,
 ) -> dict[str, Any]:
     """Explicit, audited lifecycle sweep: deep-dormant memories become `historical`.
@@ -223,15 +256,24 @@ def sweep_memory_lifecycle(
     Human-like forgetting materialized — but never deletion (D010/D032):
     archived rows keep every byte and version, and nothing here touches
     `dormant` entries (they are already excluded from injection dynamically)
-    or pinned entries (explicit user immunity). With `apply=False` the sweep
-    is a read-only preview; transitions only happen with `apply=True` and each
-    one writes a version snapshot plus an audit row.
+    or pinned entries (explicit user immunity). The default `dry_run=True` is a
+    zero-write read-only preview returning the archive candidate list and
+    statistics. Pass `dry_run=False` (or legacy `apply=True`) to materialize
+    transitions with a version snapshot plus an audit row per change.
     """
     from app.database import log_audit, new_id, now_iso, row_to_dict
 
+    if type(dry_run) is not bool:
+        raise ValueError("dry_run must be a boolean")
+    if apply is not None and type(apply) is not bool:
+        raise ValueError("apply must be a boolean or None")
+    # Legacy callers pass apply=True/False; explicit dry_run governs otherwise.
+    is_dry_run = (not apply) if apply is not None else dry_run
+
     moment = now or _utcnow()
     report: dict[str, Any] = {
-        "applied": bool(apply),
+        "dry_run": is_dry_run,
+        "applied": not is_dry_run,
         "project_id": project_id,
         "scanned": 0,
         "active_count": 0,
@@ -241,8 +283,7 @@ def sweep_memory_lifecycle(
         "archived": [],
         "pin_review_candidates": [],
     }
-    with db() as conn:
-        conn.execute("BEGIN IMMEDIATE")
+    with _sweep_connection(dry_run=is_dry_run) as conn:
         clauses = ["kind = 'memory'", "status = 'active'", "category != 'task'"]
         params: list[Any] = []
         if project_id:
@@ -254,8 +295,6 @@ def sweep_memory_lifecycle(
         ).fetchall()
         items = [row_to_dict(r) for r in rows]
         report["scanned"] = len(items)
-        if not items:
-            return report
         # Raw rows carry the pin as a JSON tag string, not the enriched boolean
         # the strength model expects — normalize before computing so pinned
         # memories get their half-life multiplier inside the sweep as well.
@@ -271,7 +310,7 @@ def sweep_memory_lifecycle(
             item["tags"] = raw_tags if isinstance(raw_tags, list) else []
             item["pinned"] = "pinned" in item["tags"]
         strengths = compute_strength_batch(items, conn=conn, now=moment)
-        now_iso_str = now_iso()
+        now_iso_str = now_iso() if not is_dry_run else ""
         for item in items:
             dyn = strengths.get(str(item["id"]))
             if not dyn:
@@ -289,9 +328,16 @@ def sweep_memory_lifecycle(
                 report["pinned_deep_skipped"] += 1
                 continue
             report["archived"].append(
-                {"id": item["id"], "title": item.get("title"), "strength": dyn["strength"], "age_days": dyn["age_days"]}
+                {
+                    "id": item["id"],
+                    "title": item.get("title"),
+                    "category": item.get("category"),
+                    "strength": dyn["strength"],
+                    "age_days": dyn["age_days"],
+                    "target_status": "historical",
+                }
             )
-            if not apply:
+            if is_dry_run:
                 continue
             cur_ver = int(item["version"] or 1)
             new_ver = cur_ver + 1
@@ -312,12 +358,11 @@ def sweep_memory_lifecycle(
                 target=item["id"],
                 conn=conn,
             )
-    # Noise reconnaissance: a pin is explicit user intent, so the system never
-    # unpins silently — but a pinned memory that has decayed despite its 3x
-    # half-life AND has never once been cited is very likely noise that still
-    # consumes budget on every injection. Surface those as review candidates
-    # so the owner can unpin/retire them in one deliberate action.
-    with db() as conn:
+        # Noise reconnaissance: a pin is explicit user intent, so the system never
+        # unpins silently — but a pinned memory that has decayed despite its 3x
+        # half-life AND has never once been cited is very likely noise that still
+        # consumes budget on every injection. Surface those as review candidates
+        # so the owner can unpin/retire them in one deliberate action.
         for item in items:
             if not item.get("pinned"):
                 continue

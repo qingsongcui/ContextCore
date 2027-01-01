@@ -9,8 +9,8 @@ authors:
 repository-code: "https://github.com/qingsongcui/ContextCore"
 url: "https://senrelay.com/"
 license: MIT
-version: "1.0.0-beta.8"
-date-released: "2026-11-22"
+version: "1.0.0-beta.9"
+date-released: "2027-01-01"
 keywords:
   - "senrelay"
   - "contextcore"

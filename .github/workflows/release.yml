@@ -11,8 +11,8 @@ on:
         required: true
         type: string
 
-# This workflow only uploads workflow-run candidate artifacts. Publishing a
-# public GitHub Release is deliberately a separate, explicitly approved action.
+# Tag pushes build candidates behind the full CI gate and publish a GitHub Release
+# from those verified artifacts. Manual workflow_dispatch runs stay candidate-only.
 permissions:
   contents: read
 
@@ -29,11 +29,11 @@ jobs:
       version: ${{ steps.target.outputs.version }}
       commit: ${{ steps.target.outputs.commit }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
       - name: Resolve and validate release target (never interpolate input into shell)
@@ -79,7 +79,7 @@ jobs:
       contents: read
 
   package:
-    name: Portable source plus prebuilt UI candidate (no publication)
+    name: Portable source plus prebuilt UI and native candidates
     needs: [resolve, gates]
     runs-on: xcode-27
     env:
@@ -87,18 +87,18 @@ jobs:
       VERSION: ${{ needs.resolve.outputs.version }}
       RELEASE_COMMIT: ${{ needs.resolve.outputs.commit }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ needs.resolve.outputs.commit }}
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: "24"
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
       - name: Recheck immutable target before building
@@ -277,6 +277,9 @@ jobs:
           if record.get("minimum_macos") != "14.0":
               raise SystemExit("Native minimum macOS must remain 14.0")
           PY
+      - name: Build MCP Bundle and stage release assets with canonical names
+        run: |
+          python3 scripts/build_mcpb.py --output dist/artifacts
       - name: Add native candidate and regenerate all artifact checksums
         run: |
           app/backend/.venv/bin/python - <<'PY'
@@ -287,6 +290,8 @@ jobs:
           artifacts = Path("dist/artifacts")
           filename = f'Senrelay-{os.environ["VERSION"]}-macOS-{record["architecture"]}.zip'
           shutil.copyfile(native / "Senrelay-macOS.zip", artifacts / filename)
+          shutil.copyfile(native / "Senrelay-macOS.zip", artifacts / "Senrelay-macOS.zip")
+          shutil.copyfile(native / "BUILD.json", artifacts / "BUILD.json")
           if hashlib.sha256((artifacts / filename).read_bytes()).hexdigest() != record["sha256"]:
               raise SystemExit("Native candidate checksum mismatch")
           record.update(source_commit=os.environ["RELEASE_COMMIT"], tag=os.environ["RELEASE_TAG"], artifact=filename)
@@ -294,10 +299,81 @@ jobs:
           sums = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(artifacts.iterdir()) if p.name != "SHA256SUMS"}
           (artifacts / "SHA256SUMS").write_text("".join(f"{digest}  {name}\n" for name, digest in sums.items()))
           PY
-      - name: Upload gated candidate artifacts only (no public release)
-        uses: actions/upload-artifact@v4
+      - name: Upload gated candidate artifacts
+        uses: actions/upload-artifact@v6
         with:
           name: contextcore-candidate-${{ needs.resolve.outputs.version }}-${{ needs.resolve.outputs.commit }}
           path: dist/artifacts/*
           if-no-files-found: error
           retention-days: 14
+
+  publish:
+    name: Publish GitHub Release from gated artifacts (tag push)
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [resolve, gates, package]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
+      VERSION: ${{ needs.resolve.outputs.version }}
+      RELEASE_COMMIT: ${{ needs.resolve.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.resolve.outputs.commit }}
+          persist-credentials: false
+      - name: Download and verify gated candidate artifacts
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name "contextcore-candidate-${VERSION}-${RELEASE_COMMIT}" \
+            --dir dist/release-assets
+          cd dist/release-assets
+          sha256sum -c SHA256SUMS
+          test -s Senrelay-macOS.zip
+          test -s senrelay-contextcore-mcp.mcpb
+          ls -lh
+      - name: Create GitHub Release from verified assets
+        run: |
+          python - <<'PY'
+          import os, re
+          from pathlib import Path
+          version = os.environ["VERSION"]
+          text = Path("CHANGELOG.md").read_text()
+          match = re.search(rf"^## \[{re.escape(version)}\][^\n]*\n(.*?)(?=^## \[|\Z)", text, flags=re.M | re.S)
+          changes = match.group(1).strip() if match else ""
+          lines = [
+              f"## Senrelay {version}",
+              "",
+              changes,
+              "",
+              "---",
+              "",
+              "### macOS 安装与首次打开（macOS 14.0+ Apple Silicon / arm64）",
+              "",
+              "1. 下载并解压 `Senrelay-macOS.zip`，将 `Senrelay.app` 移入 `/Applications`。",
+              "2. Public Beta 采用 ad-hoc 签名、尚未 Apple 公证；首次打开前在终端执行一次（无需 `sudo`）：",
+              "",
+              "   `xattr -cr /Applications/Senrelay.app`",
+              "",
+              "3. 可用 `SHA256SUMS` 核对下载完整性；安装包内置 Python 后台与前端工作台，请勿安装 PyPI 上无关的同名 `contextcore` 包。",
+              "",
+          ]
+          Path("release-notes.md").write_text("\n".join(lines))
+          PY
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $RELEASE_TAG already exists; refusing to overwrite." >&2
+            exit 1
+          fi
+          FLAGS=(--verify-tag)
+          case "$RELEASE_TAG" in
+            *-alpha.*|*-beta.*|*-rc.*) FLAGS+=(--prerelease) ;;
+            *) FLAGS+=(--latest) ;;
+          esac
+          gh release create "$RELEASE_TAG" "${FLAGS[@]}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$RELEASE_COMMIT" \
+            --title "Senrelay $VERSION" \
+            --notes-file release-notes.md \
+            dist/release-assets/*

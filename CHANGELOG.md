@@ -4,14 +4,24 @@ All notable changes to ContextCore will be documented in this file.
 
 ## [Unreleased]
 
+## [1.0.0-beta.9] - 2027-01-01
+
 ### Dynamic memory: human-like strength, forgetting and graceful injection (owner decision 2027-01-01)
 
 - Long-term memories now carry a strength that decays with time since their last deliberate use or update, and is reinforced by citations (spacing effect). Design: `docs/dynamic-memory-design.md`.
 - Forgetting is dormancy, never deletion: memories below the activity threshold leave automatic injection but stay fully searchable, citation wakes them, and an explicit audited sweep (`memory_dynamics.sweep_memory_lifecycle`) can retire deep-dormant entries to `historical` with version snapshots. Pinned memories are immune to dormancy exclusion and archival.
+- `sweep_memory_lifecycle` now defaults to `dry_run=True` — a zero-write read-only preview over a `mode=ro`, `query_only` SQLite snapshot returning archive candidates and state counts — and is exposed as the MCP tool `sweep_memory_lifecycle` (`dry_run=True` default) and the CLI `contextcore sweep-memory-lifecycle` (`--apply` required to write; legacy `apply=False`/`True` still works).
 - `bootstrap_working_memory` no longer refuses all memory when content exceeds budget. Task `temp_constraints` remain the irreducible protected floor; long-term constraints now fill the budget greedily — pinned and user-explicit entries last to go, weakest value density first — each memory whole-or-omitted with disclosed counts and ids, never truncated. `insufficient_budget` remains only when even the task floor cannot fit.
 - Strength and lifecycle state are exposed on bootstrap entries and search hits; dormant omissions are disclosed in the payload and feedback summary.
-- The serialized-budget ceiling rises from 32,000 to 64,000 (still the conservative UTF-8 byte upper bound) across bootstrap, assemble and relay budgets.
-- Production incidence fixed: every active project exceeded the default 12,000 budget through accumulated constraints alone, and the largest project exceeded even the 32,000 ceiling, so bootstrap returned no memory at all.
+- The serialized-budget ceiling rises from 32,000 to 64,000 (still the conservative UTF-8 byte upper bound) across bootstrap, assemble and relay budgets, and `bootstrap_working_memory`'s default `max_tokens` rises from 12,000 to 32,000 (explicit `max_tokens` from 1 to 64,000 remain supported).
+- Production incidence fixed: every active project exceeded the former default 12,000 budget through accumulated constraints alone, and the largest project exceeded even the 32,000 ceiling, so bootstrap returned no memory at all.
+
+### Release, CI and first-run experience
+
+- Upgrade GitHub Actions in CI, Pages and Release workflows to Node 24-based versions (`actions/checkout@v5`, `actions/setup-python@v6`, `actions/setup-node@v6`, `astral-sh/setup-uv@v7`, `actions/upload-artifact@v6`, `actions/configure-pages@v6`, `actions/upload-pages-artifact@v5` with hidden files included, `actions/deploy-pages@v5`) to eliminate Node 20 deprecation warnings.
+- The tag-triggered Release workflow now also builds the deterministic `.mcpb` MCP Bundle (versioned via `app/frontend/package.json` and SHA-pinned in `server.json`), stages canonical `Senrelay-macOS.zip` alongside the versioned archive, and publishes a gated GitHub Release from verified workflow artifacts on tag pushes.
+- Clarify macOS first-launch `xattr -cr /Applications/Senrelay.app` instructions in README (EN/ZH) and website guide with copy-ready one-line commands and plain-language explanation that clearing the app quarantine flag is local to `Senrelay.app`, needs no `sudo`, and does not disable Gatekeeper globally.
+- Strengthen long-tail SEO metadata and scenario guides around cross-agent conversation handoff (`跨 Agent 对话接力` / `cross-agent handoff`) on `relay-workflow.html`, keeping the existing visual layout and FAQ schema counts.
 
 ## [1.0.0-beta.8] - 2026-12-06
 

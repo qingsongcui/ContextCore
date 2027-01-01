@@ -2,7 +2,7 @@
 
 A native macOS app, browser workbench, and local background service that lets multiple AI coding assistants accumulate source-linked project memories, relay conversations across agents in a single command, and manage providers, MCP tools, Skills, and instructions in one place.
 
-[English](README.md) · [中文](README.zh-CN.md) · [Official Website](https://senrelay.com/) · [Setup Guide](https://senrelay.com/guide.html) · [Host Config Paths](https://senrelay.com/hosts.html) · [Cross-Agent Relay Workflow](https://senrelay.com/relay-workflow.html) · [5-Way Comparison](https://senrelay.com/compare.html) · [Claude Code Memory Guide](https://senrelay.com/claude-code-memory.html) · [MCP JSON vs TOML Config Guide](https://senrelay.com/mcp-json-vs-toml-config-guide.html) · [Public Beta Release (`v1.0.0-beta.8`)](https://github.com/qingsongcui/ContextCore/releases/tag/v1.0.0-beta.8)
+[English](README.md) · [中文](README.zh-CN.md) · [Official Website](https://senrelay.com/) · [Setup Guide](https://senrelay.com/guide.html) · [Host Config Paths](https://senrelay.com/hosts.html) · [Cross-Agent Relay Workflow](https://senrelay.com/relay-workflow.html) · [5-Way Comparison](https://senrelay.com/compare.html) · [Claude Code Memory Guide](https://senrelay.com/claude-code-memory.html) · [MCP JSON vs TOML Config Guide](https://senrelay.com/mcp-json-vs-toml-config-guide.html) · [Public Beta Release (`v1.0.0-beta.9`)](https://github.com/qingsongcui/ContextCore/releases/tag/v1.0.0-beta.9)
 
 > **100% Free & Open Source (`$0`, [MIT License](LICENSE)) · No Account Required · Apple Silicon `macOS 14.0+` (`arm64`) Local-First**
 >
@@ -28,7 +28,7 @@ The active product lives in `app/`. The [public specification](docs/SPECIFICATIO
 
 ## Desktop app, pricing, and when NOT to use
 
-The native macOS bundle ships a self-contained Python runtime, backend service (`1.0.0b8`), and frontend workbench; see [desktop build and verification](app/macos/README.md). Current public Beta candidates (`v1.0.0-beta.8`) target **Apple Silicon (`arm64`) on macOS 14.0+** and use ad-hoc signing (`Senrelay-macOS.zip` contains `Senrelay.app` only).
+The native macOS bundle ships a self-contained Python runtime, backend service (`1.0.0b9`), and frontend workbench; see [desktop build and verification](app/macos/README.md). Current public Beta candidates (`v1.0.0-beta.9`) target **Apple Silicon (`arm64`) on macOS 14.0+** and use ad-hoc signing (`Senrelay-macOS.zip` contains `Senrelay.app` only).
 
 - **Pricing & License**: **Free (`$0`, [MIT License](LICENSE))**, with no paid tiers, cloud account, or telemetry. You supply your own API keys stored locally in macOS Keychain.
 - **When NOT to use Senrelay**:
@@ -37,10 +37,18 @@ The native macOS bundle ships a self-contained Python runtime, backend service (
   3. You need configuration management or relay for a tool outside the six supported contexts: those tools are not supported.
   4. You require a **zero-prompt Apple-notarized installer** — Public Beta builds are ad-hoc signed, so first launch requires running `xattr -cr /Applications/Senrelay.app` once.
 
-### Install Beta.8 from ZIP
+### Install Beta.9 from ZIP
 
-1. Download `Senrelay-macOS.zip` from [`v1.0.0-beta.8`](https://github.com/qingsongcui/ContextCore/releases/tag/v1.0.0-beta.8), extract it, and move `Senrelay.app` to `/Applications`;
-2. Run `xattr -cr /Applications/Senrelay.app` in Terminal (or allow it under **System Settings → Privacy & Security → Open Anyway**; source checkouts also include `app/macos/install-macos.sh`).
+1. Download `Senrelay-macOS.zip` from [`v1.0.0-beta.9`](https://github.com/qingsongcui/ContextCore/releases/tag/v1.0.0-beta.9) (optionally verify `SHA256SUMS` via `shasum -a 256 -c SHA256SUMS`), extract it, and move `Senrelay.app` to `/Applications`.
+2. Open macOS **Terminal** once and paste this single command (no `sudo` needed):
+
+   ```bash
+   xattr -cr /Applications/Senrelay.app
+   ```
+
+   **Why this one line works — and is safe:** Public Beta uses ad-hoc signing and is not Apple-notarized yet, so Safari/Chrome marks the extracted app with a download quarantine flag (`com.apple.quarantine`). Double-clicking a quarantined app shows *"Apple cannot verify Senrelay"* or *"Senrelay is damaged"*. `xattr -cr` clears only those extended attributes on `Senrelay.app` — it does **not** disable Gatekeeper system-wide, needs **no `sudo` password**, and is required **only once per install**. Prefer clicking without Terminal? Double-click `Senrelay.app`, dismiss the dialog, then go to **System Settings → Privacy & Security → Open Anyway**. Source checkouts also include `app/macos/install-macos.sh`.
+
+**MCP Bundle (`.mcpb`)**: Releases also publish `senrelay-contextcore-mcp.mcpb` (rebuilt by `scripts/build_mcpb.py` from `packaging/mcpb/` and pinned by SHA-256 in `server.json`). It is a small stdio bridge for MCP clients that support `.mcpb` bundles to the local Senrelay app already running on `127.0.0.1:8420` — install `Senrelay.app` first so the local backend and credential exist.
 
 > **Package naming note**: The `contextcore` CLI ships inside `Senrelay.app` and this source repository (`qingsongcui/ContextCore`). Do **not** run `pip install contextcore` — the `contextcore` package on PyPI is an unrelated third-party project.
 
@@ -148,7 +156,7 @@ app/backend/.venv/bin/contextcore generate-plist --data-dir "$HOME/.contextcore/
 
 ## Verification gates and boundaries
 
-The [Beta.8 verification record](docs/release-readiness.md#beta8-verification) identifies the current public release, its CI run, and the in-place upgrade checked on the maintainer Mac. The [Beta.4 verification record](docs/release-readiness.md#beta4-verification) keeps that earlier suite count. The [evidence register](docs/evidence.md) documents historical host results and the scope of each check.
+The [Beta.9 verification record](docs/release-readiness.md#beta9-verification) identifies the current source release and its local test counts. The [Beta.8 verification record](docs/release-readiness.md#beta8-verification) preserves the maintainer-Mac upgrade checks from the previous release, and [Beta.4](docs/release-readiness.md#beta4-verification) keeps that earlier suite count. The [evidence register](docs/evidence.md) documents historical host results and the scope of each check.
 
 
 ## Security

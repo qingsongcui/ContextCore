@@ -17,12 +17,12 @@
       ]
     }
   ],
-  "version": "1.0.0-beta.8",
+  "version": "1.0.0-beta.9",
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/qingsongcui/ContextCore/releases/download/v1.0.0-beta.8/senrelay-contextcore-mcp.mcpb",
-      "fileSha256": "772cb3bc06e6b4a0d0accdf8619267b9d701e298ed5e1e08ccaade4241553f95",
+      "identifier": "https://github.com/qingsongcui/ContextCore/releases/download/v1.0.0-beta.9/senrelay-contextcore-mcp.mcpb",
+      "fileSha256": "82a3490797f7515012f4b25d936052f92c2985f170dde482d4cdb46d40db218a",
       "transport": {
         "type": "stdio"
       }

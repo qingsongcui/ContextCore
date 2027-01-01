@@ -61,7 +61,7 @@ def _fallback_bootstrap_working_memory(
     task_id: str | None = None,
     consumer_id: str | None = None,
     session_key: str | None = None,
-    max_tokens: int = 12000,
+    max_tokens: int = 32000,
     new_task: bool = False,
     language: str = "en",
 ) -> dict[str, Any]:
@@ -332,7 +332,7 @@ def bootstrap_working_memory(
     query: str = "",
     task_id: str | None = None,
     session_key: str | None = None,
-    max_tokens: int = 12000,
+    max_tokens: int = 32000,
     new_task: bool = False,
     language: Literal["en", "zh"] = "en",
 ) -> dict[str, Any]:
@@ -341,6 +341,7 @@ def bootstrap_working_memory(
     Set new_task only when the user starts clearly separate work. It omits active task
     state and temporary constraints. An explicit task_id takes precedence. Unconfirmed
     handoffs still require confirmation. Use language for generated notices and labels.
+    max_tokens defaults to 32,000 and accepts any integer from 1 to 64,000.
     """
     if type(max_tokens) is not int or not 1 <= max_tokens <= 64000:
         raise ValueError("max_tokens must be between 1 and 64000")
@@ -1764,6 +1765,29 @@ def relay_project(
         sync_first=True,
         language=language,
     )
+
+
+@contextcore_mcp.tool(
+    title="Preview or apply memory lifecycle sweep",
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False),
+)
+def sweep_memory_lifecycle(
+    project_id: str | None = None,
+    dry_run: bool = True,
+) -> dict[str, Any]:
+    """Preview deep-dormant unpinned memories that would be retired to historical.
+
+    Read-only by default (`dry_run=True`): opens a read-only SQLite snapshot and
+    performs zero database writes, returning the candidate list and state counts.
+    Pass `dry_run=False` only to explicitly materialize the audited `historical`
+    transitions (nothing is ever deleted; pinned memories are skipped).
+    """
+    if type(dry_run) is not bool:
+        raise ValueError("dry_run must be a boolean")
+    _observe("memory_read", "sweep_memory_lifecycle")
+    from app.services import memory_dynamics
+
+    return memory_dynamics.sweep_memory_lifecycle(project_id=project_id, dry_run=dry_run)
 
 
 @contextcore_mcp.tool(

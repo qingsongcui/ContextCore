@@ -2,7 +2,15 @@
 
 Requirements: [public specification](SPECIFICATION.md). Verification summary and historical observations: [evidence register](evidence.md). Operational commands: [application guide](../app/README.md).
 
-**Public release: `1.0.0-beta.8` (macOS 14.0+ on Apple Silicon, ad-hoc signed).** The [release tag and asset receipts](https://github.com/qingsongcui/ContextCore/releases/tag/v1.0.0-beta.8) identify the source commit. The download named `Senrelay-macOS.zip` is native build 17. Its SHA-256 is `743a8b88d20df5c1eb80eb5bdd1b1118784d73abef96a52693a7eaa0e38283d4`.
+**Current source version: `1.0.0-beta.9` (Python `1.0.0b9`, macOS 14.0+ on Apple Silicon, ad-hoc signed).** Its tag-triggered CI and gated GitHub Release build report their own receipts at [`v1.0.0-beta.9`](https://github.com/qingsongcui/ContextCore/releases/tag/v1.0.0-beta.9) and the [Actions runs](https://github.com/qingsongcui/ContextCore/actions). No maintainer-Mac in-place Beta.9 upgrade check is claimed here.
+
+**Last maintainer-Mac verified public release: `1.0.0-beta.8` (macOS 14.0+ on Apple Silicon, ad-hoc signed).** The [release tag and asset receipts](https://github.com/qingsongcui/ContextCore/releases/tag/v1.0.0-beta.8) identify the source commit. The download named `Senrelay-macOS.zip` is native build 17. Its SHA-256 is `743a8b88d20df5c1eb80eb5bdd1b1118784d73abef96a52693a7eaa0e38283d4`.
+
+## Beta.9 verification
+
+Before tagging, the release tree passed the full local backend suite (`1778 passed, 1 skipped, 0 failed` in 318.15s; the 1 skip is the default-disabled opt-in benchmark), the frontend suite (`272 passed` across 22 test files, plus `lint`, `typecheck`, `check:i18n` with 1,935 keys, and `build`), the website build and all six checks (`check`, `check:brand`, `check:interactions`, `check:i18n`, `check:sphere`, `check:analytics`) in both local preview and `SITE_URL=https://senrelay.com/` production modes, `scripts/tests` (`29` unittest tests), and `scripts/verify_repository_security.py` (zero npm/pip advisories, hygiene scan clean).
+
+Beta.9 raises `bootstrap_working_memory` default `max_tokens` from 12,000 to 32,000 (explicit 1–64,000 still supported), makes `sweep_memory_lifecycle` a `dry_run=True` zero-write read-only preview by default with MCP tool and `contextcore sweep-memory-lifecycle` CLI surfaces (unit-tested with a SQLite write-denying authorizer), upgrades GitHub Actions to Node 24 runtimes, syncs the `.mcpb` bundle to `1.0.0-beta.9` (with a `server.json` SHA-256 pin regression check), and extends the tag-push release workflow to publish `Senrelay-macOS.zip`, `senrelay-contextcore-mcp.mcpb` and `SHA256SUMS` from verified CI artifacts. Native CI checks run on GitHub-hosted runners, not on the maintainer Mac's live database or 8420 service.
 
 ## Beta.8 verification
 

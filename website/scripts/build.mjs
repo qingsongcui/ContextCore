@@ -1162,9 +1162,9 @@ const docPages = [
   {
     fileName: 'relay-workflow.html',
     mdFileName: 'relay-workflow.md',
-    zhTitle: `Claude Code 转 Codex 或 Cursor 继续对话指南 — ${brand.name}`,
-    enTitle: `${brand.name} — Continue Claude Code in Codex or Cursor`,
-    enDesc: 'Continue a Claude Code conversation in Codex or Cursor with Senrelay. Select a source session, read the transcript, review context and resume the task.',
+    zhTitle: `跨 Agent 对话接力与无缝交接：Claude Code 切 Codex/Cursor — ${brand.name}`,
+    enTitle: `${brand.name} — Cross-Agent Handoff: Claude Code to Codex`,
+    enDesc: 'Cross-agent handoff for Claude Code, Codex, Cursor and OpenCode: relay full sessions after quota or context limits and resume work without re-explaining.',
     zhHref: zhRelayHref,
     enHref: enRelayHref,
     mdHref: relayMdHref,
@@ -1358,7 +1358,7 @@ ${brand.name} (${brand.chineseName}) runs natively on macOS 14.0+ (Sonoma or lat
 - [English 5-Way Comparison & Stack Picker](${compareEnRef}) ([Markdown Mirror](${compareMdHref})): Objective comparison of \`CLAUDE.md\`/\`AGENTS.md\`, Cloud Memory MCP, ${brand.name}, Dotfiles scripts, and single-IDE routers (with interactive picker & real downsides).
 - [Chinese Homepage (中文首页)](${homeZhRef}) ([Markdown Mirror](${zhHomeMdHref})): 简体中文产品概览、能力矩阵与常见问题。
 - [Chinese Host Config Reference (六大宿主配置路径指南)](${hostsZhRef}): 六个核心上下文宿主的 MCP/Skills/规则文件路径与写前保护边界。
-- [Chinese Cross-Agent Relay Workflow (跨 Agent 接力流程)](${relayZhRef}): Claude Code 切 Codex/Cursor 的六步接力协议、短简介选号与双层记忆协同。
+- [Chinese Cross-Agent Handoff Playbook (跨 Agent 对话接力 / cross-agent handoff)](${relayZhRef}): Claude Code 额度耗尽切 Codex/Cursor/OpenCode/Antigravity 续做的六步接力协议、短简介选号与只读待命边界。
 - [Chinese Setup & Workflow Guide (中文运行指南)](${guideZhRef}): 本地安装、首次启动、源码运行与三大工作流指南。
 - [Chinese 5-Way Comparison & Stack Picker (5 种方案客观对比)](${compareZhRef}): 跨 AI 编程助手共享上下文、记忆与同步 MCP 的 5 种方案深度横评与按环境交互选型。
 - [Extended LLM Reference](${llmsFullUrl}): Complete full-transcript relay & compaction specification, 6 host support matrix, CLI commands, and bilingual FAQ.

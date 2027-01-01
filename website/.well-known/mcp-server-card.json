@@ -3,7 +3,7 @@
   "name": "io.github.qingsongcui/contextcore",
   "title": "Senrelay (ContextCore)",
   "description": "Local macOS working memory and cross-agent conversation relay (/contextcore) for 6 coding agents.",
-  "version": "1.0.0-beta.8",
+  "version": "1.0.0-beta.9",
   "websiteUrl": "https://senrelay.com/",
   "repository": {
     "url": "https://github.com/qingsongcui/ContextCore",
@@ -13,7 +13,9 @@
     {
       "src": "https://senrelay.com/assets/icon-192.png",
       "mimeType": "image/png",
-      "sizes": ["192x192"]
+      "sizes": [
+        "192x192"
+      ]
     }
   ],
   "remotes": [

@@ -1370,7 +1370,7 @@ def bootstrap_working_memory(
     task_id: str | None = None,
     consumer_id: str | None = None,
     session_key: str | None = None,
-    max_tokens: int = 12000,
+    max_tokens: int = 32000,
     new_task: bool = False,
     language: str = "zh",
 ) -> dict[str, Any]:

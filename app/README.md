@@ -68,7 +68,7 @@
 
 伴生自动记忆遵循统一决定治理与双层记忆闭环：助手建议不自动成为用户决定，同标题差异产生待确认分歧；明确改口需带来源用户引文、旧记录版本及替代关系，过时规则可通过 `mark_memory_outdated` 归档为 `outdated`。普通可信记忆自动积累，Gate-0 准入校验与 `saved`/`provided`/`cited` 回执诚实记录采纳情况。
 
-`bootstrap_working_memory` 同样保护完整安全规则与 `working_tasks` 临时限制；若放不下，返回 `insufficient_budget` 和 `must_not_execute=true` 且不记 `provided` 回执，不会为了通过预算删去“不要做什么”。任务经验提炼（`promote_task_lesson`）需先关联同项目原始聊天，再提供 `evidence_quote`，该引文必须实际出现在聊天正文且与结论相关。Agent 提炼标为 `source_backed`（有来源支持），不等于独立验证；遇到冲突结果不会误标任务完成。工作任务列表按激活/历史/全量状态分页并返回精确总数，超过 200 条也可通过深链直接定位，列表收缩时自动回退至最后一页有效分页。
+`bootstrap_working_memory` 默认预算 `max_tokens=32000`（显式传入范围 `1`–`64000` 均可，向后兼容更小或更大的显式值）。自 Beta.9 起采用有界贪心装配：`working_tasks` 的 `temp_constraints` 是不可丢弃的安全地板，长期记忆按置顶/用户明确决定优先、其余按强度密度贪心装入，放不下的条目整条省略并公开计数与最强省略项 ID；只有连任务地板本身都装不下时才返回 `insufficient_budget` 和 `must_not_execute=true`，不会为通过预算删去“不要做什么”。深度休眠记忆的归档由 `sweep_memory_lifecycle`（MCP 同名工具，默认 `dry_run=True`）负责：默认只读预览打开只读 SQLite 快照、0 次写库并返回将归档为 `historical` 的候选清单与统计，也可在终端用 `contextcore sweep-memory-lifecycle --data-dir <目录> [--json]` 预览（仅显式 `--apply` 或 `dry_run=False` 才写入，附版本快照与审计行）。任务经验提炼（`promote_task_lesson`）需先关联同项目原始聊天，再提供 `evidence_quote`，该引文必须实际出现在聊天正文且与结论相关。Agent 提炼标为 `source_backed`（有来源支持），不等于独立验证；遇到冲突结果不会误标任务完成。工作任务列表按激活/历史/全量状态分页并返回精确总数，超过 200 条也可通过深链直接定位，列表收缩时自动回退至最后一页有效分页。
 
 ### 4. “Agent 管理”统一管理
 
@@ -167,7 +167,7 @@ app/backend/.venv/bin/contextcore generate-plist --data-dir "$HOME/.contextcore/
 REST 版本化变更需要当前 `expected_version`；批量内容删除/合并提供完整 `expected_versions`。冲突返回 409 后重读，不能静默覆盖。MCP 永久删除需要 `confirmed=True` 和正整数 `expected_version`。初始创建与不同接口的版本要求按真实 API 契约，不将“所有操作都有 CAS”泛化到未实现接口。
 
 ## 验证状态
-验证命令见 [CONTRIBUTING](../CONTRIBUTING.md)。当前发行版见 [Beta.8 验证记录](../docs/release-readiness.md#beta8-verification)。Beta.4 的测试数保留在 [Beta.4 验证记录](../docs/release-readiness.md#beta4-verification)。历史参考记录包含 4 家 `live_host` 接棒、2 家 `live_protocol` 与 3 笔合成输入测试记录；随包参考记录不代表所有界面、所有记忆写入、语义质量或更广宿主配置管理完整等价，也不替代用户本机环境、真实外部账号、付费模型调用或全新 Mac 设备的独立验收。
+验证命令见 [CONTRIBUTING](../CONTRIBUTING.md)。当前源码发行版见 [Beta.9 验证记录](../docs/release-readiness.md#beta9-verification)，上一版原地升级验收见 [Beta.8 验证记录](../docs/release-readiness.md#beta8-verification)。Beta.4 的测试数保留在 [Beta.4 验证记录](../docs/release-readiness.md#beta4-verification)。历史参考记录包含 4 家 `live_host` 接棒、2 家 `live_protocol` 与 3 笔合成输入测试记录；随包参考记录不代表所有界面、所有记忆写入、语义质量或更广宿主配置管理完整等价，也不替代用户本机环境、真实外部账号、付费模型调用或全新 Mac 设备的独立验收。
 
 ## macOS 桌面 App
 
@@ -184,8 +184,8 @@ An explicit standalone database path does not grant ownership of its parent.
 These controls protect other OS accounts; they do not hide data from the same
 OS user, privileged processes, or copies already made elsewhere.
 
-Release identities use an explicit mapping: frontend/tag `1.0.0-beta.8` /
-`v1.0.0-beta.8`, Python/wheel `1.0.0b8`, and native short version `1.0.0` plus
+Release identities use an explicit mapping: frontend/tag `1.0.0-beta.9` /
+`v1.0.0-beta.9`, Python/wheel `1.0.0b9`, and native short version `1.0.0` plus
 a numeric build number. `BUILD.json` retains all mapped versions. Stable
 versions retain `MAJOR.MINOR.PATCH` throughout. Unknown suffixes, mismatched
 tags and wrong wheel metadata block packaging. This mapping does not select

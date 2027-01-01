@@ -206,6 +206,38 @@ def create_parser() -> argparse.ArgumentParser:
         help="Output backup receipt as structured JSON",
     )
 
+    # sweep-memory-lifecycle command (read-only preview by default)
+    sweep_parser = subparsers.add_parser(
+        "sweep-memory-lifecycle",
+        help="Preview (default, read-only) or apply lifecycle archival of deep-dormant memories",
+    )
+    sweep_parser.add_argument(
+        "--project-id",
+        default=None,
+        help="Limit the sweep to one project id (default: all projects)",
+    )
+    sweep_mode = sweep_parser.add_mutually_exclusive_group()
+    sweep_mode.add_argument(
+        "--apply",
+        action="store_true",
+        help="Materialize historical status transitions with version snapshots and audit rows",
+    )
+    sweep_mode.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Explicit read-only preview (this is already the default)",
+    )
+    sweep_parser.add_argument(
+        "--data-dir",
+        default=None,
+        help="Path to ContextCore data directory containing contextcore.db",
+    )
+    sweep_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Output the sweep report as structured JSON",
+    )
+
     return parser
 
 
@@ -530,6 +562,51 @@ def cmd_backup(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_sweep_memory_lifecycle(args: argparse.Namespace) -> int:
+    """Execute `sweep-memory-lifecycle` (read-only preview unless --apply is given)."""
+    saved_env: dict[str, str | None] = {}
+    if getattr(args, "data_dir", None):
+        resolved_dir = runtime.resolve_data_dir(args.data_dir)
+        for key in ("CONTEXTCORE_DATA_DIR", "CONTEXTCORE_DB"):
+            saved_env[key] = os.environ.get(key)
+        os.environ["CONTEXTCORE_DATA_DIR"] = str(resolved_dir)
+        os.environ.pop("CONTEXTCORE_DB", None)
+    try:
+        from app.services.memory_dynamics import sweep_memory_lifecycle
+
+        report = sweep_memory_lifecycle(
+            project_id=getattr(args, "project_id", None),
+            dry_run=not bool(getattr(args, "apply", False)),
+        )
+    except Exception as exc:
+        print(f"Error running memory lifecycle sweep: {exc}", file=sys.stderr)
+        return 1
+    finally:
+        for key, value in saved_env.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+    if getattr(args, "json", False):
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    else:
+        mode_label = "DRY-RUN preview (0 database writes)" if report["dry_run"] else "APPLIED lifecycle sweep"
+        print(f"ContextCore memory lifecycle {mode_label}:")
+        print(
+            f"  Scanned: {report['scanned']}  Active: {report['active_count']}  "
+            f"Dormant: {report['dormant_count']}  Deep: {report['deep_count']}  "
+            f"Pinned deep skipped: {report['pinned_deep_skipped']}"
+        )
+        print(f"  {'Would archive' if report['dry_run'] else 'Archived'} ({len(report['archived'])}):")
+        for item in report["archived"]:
+            print(f"    - {item['id']}  {item.get('title') or ''} (strength={item['strength']}, age={item['age_days']}d)")
+        print(f"  Pin review candidates: {len(report['pin_review_candidates'])}")
+        if report["dry_run"]:
+            print("  No changes written. Re-run with --apply to apply these transitions.")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Main CLI entrypoint."""
     parser = create_parser()
@@ -543,6 +620,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "stop": cmd_stop,
         "generate-plist": cmd_generate_plist,
         "backup": cmd_backup,
+        "sweep-memory-lifecycle": cmd_sweep_memory_lifecycle,
     }
 
     handler = handlers.get(args.command)

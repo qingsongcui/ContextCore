@@ -5,16 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#121412">
   <meta name="robots" content="noindex, nofollow">
-  <title>Claude Code 转 Codex 或 Cursor 继续对话指南 — Senrelay</title>
-  <meta name="description" content="使用 Senrelay 在 Codex、Cursor 或其他编程助手中无缝续接 Claude Code 对话：按项目发现历史会话、读取完整原文、整理压缩上下文与未完成约束，并直接按指令接着推进当前任务。">
+  <title>跨 Agent 对话接力与无缝交接：Claude Code 切 Codex/Cursor — Senrelay</title>
+  <meta name="description" content="跨 Agent 对话接力（cross-agent handoff）实战：Claude Code 额度耗尽或上下文满时，无缝切换 Codex、Cursor、OpenCode、Antigravity 续做，分页读完原文，无需重讲背景。">
   <meta property="og:type" content="article">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:site_name" content="Senrelay · 续境">
-  <meta property="og:title" content="Claude Code 转 Codex 或 Cursor 继续对话指南 — Senrelay">
-  <meta property="og:description" content="使用 Senrelay 在 Codex、Cursor 或其他编程助手中无缝续接 Claude Code 对话：按项目发现历史会话、读取完整原文、整理压缩上下文与未完成约束，并直接按指令接着推进当前任务。">
+  <meta property="og:title" content="跨 Agent 对话接力与无缝交接：Claude Code 切 Codex/Cursor — Senrelay">
+  <meta property="og:description" content="跨 Agent 对话接力（cross-agent handoff）实战：Claude Code 额度耗尽或上下文满时，无缝切换 Codex、Cursor、OpenCode、Antigravity 续做，分页读完原文，无需重讲背景。">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Claude Code 转 Codex 或 Cursor 继续对话指南 — Senrelay">
-  <meta name="twitter:description" content="使用 Senrelay 在 Codex 或 Cursor 中继续 Claude Code 对话：选择来源、读取原文、整理上下文并按指令接着处理任务。">
+  <meta name="twitter:title" content="跨 Agent 对话接力与无缝交接：Claude Code 切 Codex/Cursor — Senrelay">
+  <meta name="twitter:description" content="跨 Agent 对话接力（cross-agent handoff）实战：Claude Code 额度耗尽或上下文满时，无缝切换 Codex、Cursor、OpenCode、Antigravity 续做，无需重讲背景。">
   <!-- deployment-metadata -->
   <link rel="icon" href="./favicon.ico" sizes="48x48">
   <link rel="icon" href="./assets/icon-192.png" type="image/png" sizes="192x192">
@@ -254,8 +254,8 @@
 <main id="main" class="wrap guide-page">
   <div class="guide-header">
     <div class="eyebrow"><span class="live-dot"></span> RELAY ARCHITECTURE / CLAUDE CODE · CODEX · CURSOR <span class="tiny-line"></span></div>
-    <h1 data-zh="从 Claude Code 切到 Codex / Cursor：跨 Agent 对话接力实战流程" data-en="Continue Claude Code Work in Codex or Cursor Without Losing Context">从 Claude Code 切到 Codex / Cursor：跨 Agent 对话接力实战流程</h1>
-    <p class="guide-lead" data-zh="遇到限流或想换用另一款编程助手处理测试、重构与收尾时，手工复制半截聊天记录往往漏掉报错栈与否决过的方案。本页拆解 Senrelay（续境，GitHub 仓库 qingsongcui/ContextCore）如何用短简介选号、分页原文压缩与待命保护（must_not_execute）在已接入的核心宿主间传递对话上下文。" data-en="When rate limits hit or you want another agent harness to inspect tests and refactorings, pasting ad-hoc summaries drops stack traces and rejected attempts. This workflow explains how Senrelay (GitHub repository qingsongcui/ContextCore) bridges 6 core coding agents using short-brief discovery, paged full transcripts, and stand-by safeguards.">遇到限流或想换用另一款编程助手处理测试、重构与收尾时，手工复制半截聊天记录往往漏掉报错栈与否决过的方案。本页拆解 Senrelay（续境，GitHub 仓库 qingsongcui/ContextCore）如何用短简介选号、分页原文压缩与待命保护（must_not_execute）在已接入的核心宿主间传递对话上下文。</p>
+    <h1 data-zh="跨 Agent 对话接力实战：Claude Code 切到 Codex / Cursor 无缝续做" data-en="Cross-Agent Handoff in Practice: Continue Claude Code Work in Codex or Cursor">跨 Agent 对话接力实战：Claude Code 切到 Codex / Cursor 无缝续做</h1>
+    <p class="guide-lead" data-zh="遇到额度限流、上下文窗口打满或想换一款编程助手做测试、重构与收尾时，手工复制半截聊天记录往往漏掉报错栈与否决过的方案。本页拆解 Senrelay（续境，GitHub 仓库 qingsongcui/ContextCore）如何做跨 Agent 对话接力（cross-agent handoff）：用短简介选号、分页原文压缩与待命保护（must_not_execute）在已接入的核心宿主间无损交接会话上下文。" data-en="When Claude Code quota runs out, a context window fills up, or you want another agent harness to handle tests and refactoring, pasting ad-hoc summaries drops stack traces and rejected attempts. This guide explains cross-agent handoff with Senrelay (GitHub repository qingsongcui/ContextCore): short-brief session discovery, paged full transcripts, and must_not_execute stand-by safeguards across 6 supported coding agents.">遇到额度限流、上下文窗口打满或想换一款编程助手做测试、重构与收尾时，手工复制半截聊天记录往往漏掉报错栈与否决过的方案。本页拆解 Senrelay（续境，GitHub 仓库 qingsongcui/ContextCore）如何做跨 Agent 对话接力（cross-agent handoff）：用短简介选号、分页原文压缩与待命保护（must_not_execute）在已接入的核心宿主间无损交接会话上下文。</p>
     <div class="guide-meta-bar">
       <span data-zh="核对日期：2026-11-15" data-en="Verified: 2026-11-15">核对日期：2026-11-15</span>
       <span data-zh="适用范围：六大核心宿主（macOS Apple Silicon）" data-en="Scope: 6 Core Context Hosts (macOS Apple Silicon)">适用范围：六大核心宿主（macOS Apple Silicon）</span>
@@ -375,13 +375,26 @@
       <div class="boundary-list">
         <div class="boundary-card">
           <h3>何时不应期待接力生效</h3>
-          <p><strong>$0</strong> MIT 开源（<code>v1.0.0-beta.8</code>），仅运行在 <code>macOS 14.0+</code> Apple Silicon（<code>arm64</code>）单机回环服务上。不支持 Windows、Linux 与 Intel Mac；无云同步；其他工具不在支持范围，无法参与接力。</p>
+          <p><strong>$0</strong> MIT 开源（<code>v1.0.0-beta.9</code>），仅运行在 <code>macOS 14.0+</code> Apple Silicon（<code>arm64</code>）单机回环服务上。不支持 Windows、Linux 与 Intel Mac；无云同步；其他工具不在支持范围，无法参与接力。</p>
         </div>
         <div class="boundary-card">
           <h3>仓库与同名项目消歧 + 安装步骤</h3>
-          <p><strong>Senrelay（续境）</strong>对应的官方仓库是 <a class="inline-link" href="https://github.com/qingsongcui/ContextCore" target="_blank" rel="noopener noreferrer">qingsongcui/ContextCore</a>，请与第三方项目 <code>context-core.dev</code> 及无关的 PyPI 包 <code>contextcore</code> 区分。请<a class="inline-link" data-macos-download href="https://github.com/qingsongcui/ContextCore/releases/download/v1.0.0-beta.8/Senrelay-macOS.zip">下载 macOS Beta.8</a>（手动解压后运行 <code>xattr -cr /Applications/Senrelay.app</code>）。由 <strong>Qingsong Cui（George O'Nair）</strong>（<a class="inline-link" href="https://x.com/George_ONair" target="_blank" rel="noopener noreferrer">X @George_ONair</a>）维护，详情见<a class="inline-link" href="./guide.html">运行指南</a>。</p>
+          <p><strong>Senrelay（续境）</strong>对应的官方仓库是 <a class="inline-link" href="https://github.com/qingsongcui/ContextCore" target="_blank" rel="noopener noreferrer">qingsongcui/ContextCore</a>，请与第三方项目 <code>context-core.dev</code> 及无关的 PyPI 包 <code>contextcore</code> 区分。请<a class="inline-link" data-macos-download href="https://github.com/qingsongcui/ContextCore/releases/download/v1.0.0-beta.9/Senrelay-macOS.zip">下载 macOS Beta.9</a>（手动解压后运行 <code>xattr -cr /Applications/Senrelay.app</code>）。由 <strong>Qingsong Cui（George O'Nair）</strong>（<a class="inline-link" href="https://x.com/George_ONair" target="_blank" rel="noopener noreferrer">X @George_ONair</a>）维护，详情见<a class="inline-link" href="./guide.html">运行指南</a>。</p>
         </div>
       </div>
+    </section>
+
+    <section class="guide-section" id="cross-agent-handoff-scenarios">
+      <span class="section-kicker">CROSS-AGENT HANDOFF · 长尾场景手册</span>
+      <h2>四个最常见的跨 Agent 对话接力场景，应该怎么交接？</h2>
+      <p>跨 Agent 对话接力（cross-agent handoff）不是把整段聊天导出成文件扔给另一个模型，而是让接收方在你当前这台 Mac 上，按当前 Git worktree、当前分支与未完成的约束把对话原文读完。下面这些真实卡点都可以直接用 <code>/contextcore</code> 处理：</p>
+      <ul>
+        <li><strong>Claude Code 额度突然耗尽，想切到 Codex 接着写：</strong>在 Codex 同一项目目录下打开会话输入 <code>/contextcore</code>，在短简介里核对 Claude Code 来源、时间与 worktree 路径，先只回序号让 Codex 汇报「已改到哪、哪条测试还红着」并待命，确认无误后再发续做指令。</li>
+        <li><strong>Cursor 上下文窗口快满，想换 OpenCode 或 Antigravity 收尾重构：</strong>接收方通过 <code>read_conversation_messages</code> 分页读原文并在自己的上下文窗口内压缩，不受旧窗口剩余空间拖累；已否决的重构方案与报错栈一并保留在原文页里。</li>
+        <li><strong>同一仓库同时开多个 git worktree 并行修 bug：</strong>在对应 worktree 目录里启动接收方助手，列表与接力结果都会展示目录与分支归属，避免把 A 分支的修复上下文错交给 B 分支。</li>
+        <li><strong>只想先交接看结论、暂时不让新模型动代码：</strong>只回复数字（如 <code>2</code>）即可触发 <code>must_not_execute=true</code> 只读待命；需要动手时再说「按刚才的方案继续执行」。</li>
+      </ul>
+      <p>第一次接力前若还没下载桌面版，可在终端一键放行后直接使用：<code>xattr -cr /Applications/Senrelay.app</code>，安装步骤与 SHA-256 校验见<a class="inline-link" href="./guide.html#download-requirements">本地运行指南</a>。</p>
     </section>
 
     <section class="guide-section" id="faq">
@@ -517,13 +530,26 @@ You: 1, run pytest -k webhook first and propose the minimal fix</code></pre>
       <div class="boundary-list">
         <div class="boundary-card">
           <h3>When Senrelay Is the Wrong Tool</h3>
-          <p><strong>$0</strong> under the MIT License (<code>v1.0.0-beta.8</code>), restricted strictly to single-machine <code>macOS 14.0+</code> on Apple Silicon (<code>arm64</code>). Not for Windows, Linux, Intel Macs, cloud multi-device sync, or transcript relay on unsupported tools.</p>
+          <p><strong>$0</strong> under the MIT License (<code>v1.0.0-beta.9</code>), restricted strictly to single-machine <code>macOS 14.0+</code> on Apple Silicon (<code>arm64</code>). Not for Windows, Linux, Intel Macs, cloud multi-device sync, or transcript relay on unsupported tools.</p>
         </div>
         <div class="boundary-card">
           <h3>Disambiguation &amp; Setup</h3>
-          <p><strong>Senrelay</strong> (<a class="inline-link" href="https://github.com/qingsongcui/ContextCore" target="_blank" rel="noopener noreferrer">github.com/qingsongcui/ContextCore</a>) is unrelated to <code>context-core.dev</code> and the PyPI <code>contextcore</code> package. <a class="inline-link" data-macos-download href="https://github.com/qingsongcui/ContextCore/releases/download/v1.0.0-beta.8/Senrelay-macOS.zip">Download macOS Beta.8</a> and clear Beta quarantine with <code>xattr -cr /Applications/Senrelay.app</code>. Built by <strong>Qingsong Cui (George O'Nair)</strong> (<a class="inline-link" href="https://x.com/George_ONair" target="_blank" rel="noopener noreferrer">X @George_ONair</a>)—see the <a class="inline-link" href="./guide.html">Setup Guide</a>.</p>
+          <p><strong>Senrelay</strong> (<a class="inline-link" href="https://github.com/qingsongcui/ContextCore" target="_blank" rel="noopener noreferrer">github.com/qingsongcui/ContextCore</a>) is unrelated to <code>context-core.dev</code> and the PyPI <code>contextcore</code> package. <a class="inline-link" data-macos-download href="https://github.com/qingsongcui/ContextCore/releases/download/v1.0.0-beta.9/Senrelay-macOS.zip">Download macOS Beta.9</a> and clear Beta quarantine with <code>xattr -cr /Applications/Senrelay.app</code>. Built by <strong>Qingsong Cui (George O'Nair)</strong> (<a class="inline-link" href="https://x.com/George_ONair" target="_blank" rel="noopener noreferrer">X @George_ONair</a>)—see the <a class="inline-link" href="./guide.html">Setup Guide</a>.</p>
         </div>
       </div>
+    </section>
+
+    <section class="guide-section" id="cross-agent-handoff-scenarios">
+      <span class="section-kicker">CROSS-AGENT HANDOFF · LONG-TAIL PLAYBOOK</span>
+      <h2>Four everyday cross-agent handoff scenarios and how to run them</h2>
+      <p>A cross-agent handoff is more than exporting a chat log for another model to skim. On your Mac, Senrelay lets the receiving agent resume against your actual Git worktree, branch, and unfinished constraints. Use <code>/contextcore</code> directly for these recurring situations:</p>
+      <ul>
+        <li><strong>Claude Code hits its quota cap and you switch to Codex mid-task:</strong> Open Codex in the same project directory and run <code>/contextcore</code>. Pick the Claude Code session by source, timestamp and worktree path, reply with just the number so Codex reports progress and failing tests in read-only stand-by, then issue the next step.</li>
+        <li><strong>Cursor context window is full and you hand off refactoring to OpenCode or Antigravity:</strong> The receiving agent pages the raw transcript via <code>read_conversation_messages</code> and compacts it inside its own fresh context window, keeping rejected approaches and exact error stacks visible.</li>
+        <li><strong>Several git worktrees of one repo are being debugged in parallel:</strong> Start the receiving agent inside the target worktree. Both candidate briefs and relay results surface exact directory and branch ownership so branch A's context never lands on branch B.</li>
+        <li><strong>You want a second opinion before anyone touches code:</strong> Reply with only a number (for example <code>2</code>) to enforce <code>must_not_execute=true</code> read-only stand-by, then explicitly ask the agent to proceed once you approve the plan.</li>
+      </ul>
+      <p>New to Senrelay? Download Beta.9, move <code>Senrelay.app</code> to Applications, and clear macOS quarantine once with <code>xattr -cr /Applications/Senrelay.app</code>. Full steps and SHA-256 checks live in the <a class="inline-link" href="./guide.html#download-requirements">setup guide</a>.</p>
     </section>
 
     <section class="guide-section" id="faq">
@@ -578,10 +604,10 @@ You: 1, run pytest -k webhook first and propose the minimal fix</code></pre>
   const hasBothSections = Boolean(document.querySelector('[data-guide-section="zh"]') && document.querySelector('[data-guide-section="en"]'));
   const zhTitle = document.title;
   const brandPrefix = zhTitle.split('—')[0].trim().replace(/\s*·\s*.*$/, '') || 'Senrelay';
-  const enTitle = 'Senrelay — Continue Claude Code in Codex or Cursor';
+  const enTitle = 'Senrelay — Cross-Agent Handoff: Claude Code to Codex';
   const metaDesc = document.querySelector('meta[name="description"]');
   const zhDesc = metaDesc ? metaDesc.getAttribute('content') : '';
-  const enDesc = 'Continue a Claude Code conversation in Codex or Cursor with Senrelay. Select a source session, read the transcript, review context and resume the task.';
+  const enDesc = 'Cross-agent handoff for Claude Code, Codex, Cursor and OpenCode: relay full sessions after quota or context limits and resume work without re-explaining.';
 
   function detectLanguage() {
     const override = new URLSearchParams(window.location.search).get('lang');

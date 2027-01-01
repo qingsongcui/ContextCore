@@ -46,7 +46,7 @@ try {
 
   for (const [docFile, enExpectedTitle] of [
     ['hosts.html', '<title>Renamed Context — Claude Code, Cursor &amp; Codex MCP Config</title>'],
-    ['relay-workflow.html', '<title>Renamed Context — Continue Claude Code in Codex or Cursor</title>'],
+    ['relay-workflow.html', '<title>Renamed Context — Cross-Agent Handoff: Claude Code to Codex</title>'],
   ]) {
     const zhDoc = await readFile(path.join(temp, 'dist/zh', docFile), 'utf8');
     assert.ok(zhDoc.includes('Renamed Context'), `${docFile} brand updated`);

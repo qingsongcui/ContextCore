@@ -8,7 +8,7 @@ Direct user decision (2027-01-01, verbatim direction): 改成一个动态的记�
 
 The previous injection contract treated every active `decision`/`preference`/`pinned` memory as an undroppable safety rule: deliver all of them intact or refuse the entire payload (`insufficient_budget`, empty memory, `must_not_execute=true`). Production measurements on 2027-01-01:
 
-- The shared global constraint set alone serialized to ≈17k UTF-8 bytes, above the default 12,000 budget, so **all 77 active projects failed every default bootstrap call**.
+- The shared global constraint set alone serialized to ≈17k UTF-8 bytes, above the former default 12,000 budget, so **all 77 active projects failed every default bootstrap call**. (As of `v1.0.0-beta.9` the default budget is **32,000**, with explicit values from `1` to `64,000` accepted for backward compatibility.)
 - The largest project required ≈39k bytes, above the 32,000 hard cap — no legal parameter value could ever return its memory.
 - `decision`/`preference` memories grow monotonically (≈40 new entries in 30 days, zero ever retired), so every project was guaranteed to brick over time.
 
@@ -47,7 +47,7 @@ D010/D032 unchanged: nothing is ever automatically deleted. Forgetting is a visi
 | dormant | strength < 0.15 | excluded from bootstrap; still returned by explicit `search_memory`, annotated with its strength/state |
 | deep | strength < 0.05 | candidate for `historical` archival via an explicit sweep; remains recoverable |
 
-Lifecycle materialization (`status` transitions) happens only through the explicit, audited `sweep_memory_lifecycle` service — never silently on read paths, never as a scheduled deletion.
+Lifecycle materialization (`status` transitions) happens only through the explicit, audited `sweep_memory_lifecycle` service — never silently on read paths, never as a scheduled deletion. Since `v1.0.0-beta.9`, both the service and the MCP tool `sweep_memory_lifecycle` default to `dry_run=True`: a pure read-only preview over a `mode=ro`, `query_only` SQLite snapshot that performs **zero database writes** and returns the archive candidate list plus state counts. Passing `dry_run=False` (or legacy `apply=True`) materializes the transitions with version snapshots and audit rows. The CLI exposes the same safety default as `contextcore sweep-memory-lifecycle [--project-id ID] [--data-dir DIR] [--json]` and requires `--apply` to write.
 
 ## 5. Injection: bounded greedy filling instead of all-or-nothing refusal
 

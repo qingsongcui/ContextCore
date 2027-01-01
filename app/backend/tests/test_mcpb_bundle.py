@@ -1,4 +1,5 @@
 """The MCP Bundle build is deterministic and matches the release version and server.json."""
+import hashlib
 import importlib.util
 import json
 import zipfile
@@ -24,10 +25,12 @@ def test_bundle_is_deterministic_and_versioned(tmp_path):
     assert manifest["user_config"]["bearer_token"]["sensitive"] is True
 
 
-def test_server_json_points_at_current_release_bundle():
+def test_server_json_points_at_current_release_bundle(tmp_path):
     server = json.loads((REPO / "server.json").read_text())
     version = json.loads((REPO / "app/frontend/package.json").read_text())["version"]
     assert server["version"] == version
     (package,) = server["packages"]
     assert package["identifier"] == (
         f"https://github.com/qingsongcui/ContextCore/releases/download/v{version}/{build_mcpb.BUNDLE_NAME}")
+    archive_bytes = build_mcpb.build(tmp_path).read_bytes()
+    assert hashlib.sha256(archive_bytes).hexdigest() == package["fileSha256"]
